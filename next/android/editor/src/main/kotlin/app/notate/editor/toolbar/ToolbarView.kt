@@ -71,6 +71,8 @@ class ToolbarView(
     private class Def(val kind: ToolKind?, val cap: Capability, val button: ToolButton, val hidable: ToolbarTool? = null)
 
     private val tools = ArrayList<Def>()
+    private val groupDividers = ArrayList<View>()
+    private val rowDivider = View(context).apply { setBackgroundColor(Ink.GRAY) }
     private val middle = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val leftGroup: LinearLayout
     private val rightGroup: LinearLayout
@@ -142,14 +144,19 @@ class ToolbarView(
             }
             return Def(kind, cap, b, hidable).also { tools.add(it); left.addView(b) }
         }
+        // Groups as in GoodNotes: select | write | insert | view. A thin grey rule between them.
+        fun group() = View(context).apply { setBackgroundColor(Ink.GRAY) }.also { groupDividers.add(it); left.addView(it) }
         tool(ToolKind.LASSO, Capability.LASSO, R.drawable.ic_highlight_alt, R.string.tool_lasso, ToolbarTool.LASSO)
+        group()
         tool(ToolKind.PEN, Capability.PEN, R.drawable.ic_pen, R.string.tool_pen)
         tool(ToolKind.HIGHLIGHTER, Capability.HIGHLIGHTER, R.drawable.ic_border_color, R.string.tool_highlighter, ToolbarTool.HIGHLIGHTER)
         tool(ToolKind.ERASER, Capability.ERASER, R.drawable.ic_eraser, R.string.tool_eraser)
+        group()
         tool(ToolKind.SHAPE, Capability.SHAPES, R.drawable.ic_category, R.string.tool_shapes, ToolbarTool.SHAPE)
         tool(ToolKind.TEXT, Capability.TEXT, R.drawable.ic_text_fields, R.string.tool_text, ToolbarTool.TEXT)
         tool(ToolKind.IMAGE, Capability.IMAGE, R.drawable.ic_image, R.string.tool_image, ToolbarTool.IMAGE)
         tool(ToolKind.INSERT_SPACE, Capability.INSERT_SPACE, R.drawable.ic_vertical_align_center, R.string.tool_insert_space, ToolbarTool.INSERT_SPACE)
+        group()
         rulerDef = tool(null, Capability.RULER, R.drawable.ic_straighten, R.string.tool_ruler, ToolbarTool.RULER)
         rulerDef.button.onLongClick {
             MoreMenu(
@@ -200,6 +207,13 @@ class ToolbarView(
         rightGroup.orientation = if (v) VERTICAL else HORIZONTAL
         middle.orientation = if (v) VERTICAL else HORIZONTAL
         middle.gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        middle.setPadding(if (v) 0 else dp(8), 0, if (v) 0 else dp(8), 0)
+        leftGroup.gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        for (d in groupDividers) {
+            d.layoutParams = LayoutParams(dp(if (v) 28 else 1), dp(if (v) 1 else 28)).apply {
+                if (v) { topMargin = dp(4); bottomMargin = dp(4) } else { leftMargin = dp(6); rightMargin = dp(6) }
+            }
+        }
         background = LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), GradientDrawable().apply { setColor(Color.BLACK) })).also {
             if (v) it.setLayerInset(1, dp(size.verticalBarDp - 1), 0, 0, 0) else it.setLayerInset(1, 0, dp(size.barDp + OPTIONS_DP - 1), 0, 0)
         }
@@ -214,7 +228,8 @@ class ToolbarView(
             toolScroll.addView(leftGroup)
             topRow.addView(toolScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
             topRow.addView(rightGroup)
-            addView(topRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(size.barDp)))
+            addView(topRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(size.barDp) - dp(1)))
+            addView(rowDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)).apply { leftMargin = dp(12); rightMargin = dp(12) })
             hScroll.addView(middle, android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
             addView(hScroll, LayoutParams(LayoutParams.MATCH_PARENT, dp(OPTIONS_DP)))
         }
