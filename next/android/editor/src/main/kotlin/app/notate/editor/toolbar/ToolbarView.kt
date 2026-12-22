@@ -55,8 +55,11 @@ interface ToolbarActions {
 }
 
 /**
- * The 52 dp tool bar (04 §3.1): tools on the left, the options of the active tool in the middle, Undo / Redo / Pages / Split /
- * More on the right. Everything reads and writes the shared [ToolController]. Main thread only.
+ * The tool bar, two rows like GoodNotes: tools on the left and Undo / Redo / Pages / Split / More on the right of the first
+ * row, and the options of the active tool (colours, widths, modes) on a row of their own below. With the options squeezed
+ * between the tools and the actions of one row, a portrait screen left them about 230 dp: the width slots were scrolled out
+ * of sight. The tools scroll sideways if there are more than fit. Everything reads and writes the shared [ToolController].
+ * Main thread only.
  */
 class ToolbarView(
     context: Context,
@@ -72,6 +75,8 @@ class ToolbarView(
     private val leftGroup: LinearLayout
     private val rightGroup: LinearLayout
     private val hScroll: HorizontalScrollView
+    private val topRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private val toolScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; overScrollMode = OVER_SCROLL_NEVER }
     private val vScroll: ScrollView
     private val vBox = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
 
@@ -186,15 +191,17 @@ class ToolbarView(
         vBox.removeAllViews()
         hScroll.removeAllViews()
         vScroll.removeAllViews()
+        topRow.removeAllViews()
+        toolScroll.removeAllViews()
         (middle.parent as? android.view.ViewGroup)?.removeView(middle)
-        orientation = if (v) VERTICAL else HORIZONTAL
-        gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        orientation = VERTICAL
+        gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.NO_GRAVITY
         leftGroup.orientation = if (v) VERTICAL else HORIZONTAL
         rightGroup.orientation = if (v) VERTICAL else HORIZONTAL
         middle.orientation = if (v) VERTICAL else HORIZONTAL
         middle.gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
         background = LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), GradientDrawable().apply { setColor(Color.BLACK) })).also {
-            if (v) it.setLayerInset(1, dp(size.verticalBarDp - 1), 0, 0, 0) else it.setLayerInset(1, 0, dp(size.barDp - 1), 0, 0)
+            if (v) it.setLayerInset(1, dp(size.verticalBarDp - 1), 0, 0, 0) else it.setLayerInset(1, 0, dp(size.barDp + OPTIONS_DP - 1), 0, 0)
         }
         if (v) {
             // One scrolling column: tools, options of the active tool, actions.
@@ -204,17 +211,19 @@ class ToolbarView(
             vScroll.addView(vBox)
             addView(vScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            addView(leftGroup)
-            hScroll.addView(middle)
-            addView(hScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-            addView(rightGroup)
+            toolScroll.addView(leftGroup)
+            topRow.addView(toolScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            topRow.addView(rightGroup)
+            addView(topRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(size.barDp)))
+            hScroll.addView(middle, android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(hScroll, LayoutParams(LayoutParams.MATCH_PARENT, dp(OPTIONS_DP)))
         }
         if (last != null) render(last!!, force = true)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (vertical) super.onMeasure(MeasureSpec.makeMeasureSpec(dp(size.verticalBarDp), MeasureSpec.EXACTLY), heightMeasureSpec)
-        else super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(size.barDp), MeasureSpec.EXACTLY))
+        else super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(size.barDp + OPTIONS_DP), MeasureSpec.EXACTLY))
     }
 
     /** Greys out what the focused pane cannot do; if the active tool became unavailable the pen is selected. */
@@ -300,6 +309,9 @@ class ToolbarView(
 
     companion object {
         const val HEIGHT_DP = 52
+
+        /** Height of the options row under the tools. */
+        const val OPTIONS_DP = 48
         const val WIDTH_DP = 64
     }
 }

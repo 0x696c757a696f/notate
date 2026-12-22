@@ -60,7 +60,7 @@ class EditorChrome(
             body.addView(toolbar, LinearLayout.LayoutParams(dp(ToolbarView.WIDTH_DP), LinearLayout.LayoutParams.MATCH_PARENT))
             body.addView(paneArea, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         } else {
-            body.addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(ToolbarView.HEIGHT_DP)))
+            body.addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))     // two rows: the bar measures itself
             body.addView(paneArea, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         onFocusChanged?.invoke(focusMode)
