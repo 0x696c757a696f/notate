@@ -62,6 +62,44 @@ Battery life is a product requirement, not a nice-to-have. The device is an e-in
 - A feature that needs a recurring wake-up, a foreground service or a wake lock needs the owner's agreement first.
 - When a change can affect power, say in the PR what runs when the app is idle after it.
 
+## Memory
+
+- Every cache has a hard limit in bytes or entries and an eviction rule (tiles, backgrounds, images, geometry, text
+  layouts). A cache without a limit is a leak.
+- Hold in memory only the pages in or near view. Page content, bitmaps and PDF pages of pages that scrolled away are
+  released; a long document must not cost more memory than a short one.
+- Bitmaps: decode at the size shown (`inSampleSize`, region decoding for large images), reuse and recycle, never keep
+  a full-resolution source next to its scaled copy.
+- Streams, not whole files: imports, exports, backups and large HTML are read and written in chunks.
+- Release on `onTrimMemory` and when a pane is hidden or closed: drop caches, cancel jobs, unregister listeners. No
+  static references to views, activities or panes.
+- No per-point or per-frame allocation; primitive arrays instead of boxed collections for stroke data.
+
+## Network
+
+- The app works fully offline. Nothing may depend on a connection to open, edit, save or export a document.
+- No request unless the user started it (sync, import from a URL, a link they tapped). No analytics, no update checks,
+  no remote fonts or scripts.
+- Web documents load from local storage; requests to other origins are blocked unless the user allowed them for that
+  document.
+- When there is a transfer: HTTPS only, timeouts, bounded retries with backoff, resumable and cancellable, on unmetered
+  networks unless the user chose otherwise, never on the main thread, and never while the device should be idle.
+- Certificates are validated. No credentials, tokens or document content in URLs or logs.
+
+## Disk
+
+- Saving is crash-safe: write to a temporary file or a transaction and switch atomically. A power cut at any moment
+  leaves either the old or the new state, never a broken document.
+- Write only what changed (per-page or per-item deltas in the document database), batched and debounced. No rewriting
+  of a whole document for one stroke, and no writes while nothing changed. Flash wear and battery both count.
+- All file and database access happens off the main thread.
+- Keep storage bounded: temporary files are removed, thumbnails and render caches live in the cache directory with a
+  size limit, deleted pages and imported sources do not leave orphans.
+- Before a large write (import, export, backup) check free space and fail with a clear message instead of half a file.
+- Schema and file format changes are versioned and migrate old data; never drop user data to migrate.
+- User documents stay in app storage or a location the user picked. Paths from imported archives are validated
+  (no traversal outside the target directory).
+
 ## Input
 
 - The pen writes, fingers move the page. A wrongly rejected finger drag is worse than a wrongly accepted one when no
