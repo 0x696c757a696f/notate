@@ -10,21 +10,36 @@ pluginManagement {
         kotlin("jvm") version "2.2.0"
     }
 }
+/**
+ * Artifacts that only one of the later repositories has: the Onyx SDK and three old libraries it depends on (Boox
+ * repository), and dav4jvm of the legacy app (JitPack). Without this Gradle asks every repository above first, and a
+ * rate-limited answer (HTTP 429) from Maven Central fails the build instead of moving on.
+ */
+fun org.gradle.api.artifacts.repositories.ArtifactRepository.elsewhereOnly() = content {
+    excludeGroupByRegex("com\\.onyx\\..*")
+    excludeGroup("com.jakewharton.hugo.fix")
+    excludeVersion("pub.devrel", "easypermissions", "0.2.1")
+    excludeVersion("com.tencent", "mmkv", "1.0.19")
+    excludeGroup("com.github.bitfireAT")
+}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // The Onyx SDK is only in the Boox repository below. Without these filters Gradle asks every repository above it
-        // first, and a rate-limited answer (HTTP 429) from Maven Central fails the build instead of moving on.
-        // The same for dav4jvm (legacy app), which only JitPack has.
-        google { content { excludeGroupByRegex("com\\.onyx\\..*"); excludeGroup("com.github.bitfireAT") } }
+        google { elsewhereOnly() }
         maven {
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-            content { excludeGroupByRegex("com\\.onyx\\..*"); excludeGroup("com.github.bitfireAT") }
+            elsewhereOnly()
         }
-        mavenCentral { content { excludeGroupByRegex("com\\.onyx\\..*"); excludeGroup("com.github.bitfireAT") } }
+        mavenCentral { elsewhereOnly() }
         maven {
             url = uri("https://jitpack.io")
-            content { excludeGroupByRegex("com\\.onyx\\..*") }
+            content {
+                excludeGroupByRegex("com\\.onyx\\..*")
+                excludeGroup("com.jakewharton.hugo.fix")
+                excludeVersion("pub.devrel", "easypermissions", "0.2.1")
+                excludeVersion("com.tencent", "mmkv", "1.0.19")
+            }
         }
         maven {
             url = uri("http://repo.boox.com/repository/maven-public/")
