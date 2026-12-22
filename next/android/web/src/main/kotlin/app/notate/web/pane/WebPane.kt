@@ -267,7 +267,7 @@ class WebPane(
         overlay.content = { editor.content(it) }
         live.viewportProvider = { viewport }
         live.layoutProvider = { layout }
-        bridge = WebBridge(webView, this)
+        bridge = WebBridge(webView, this).also { it.setFingerScroll(!interactive) }
         client = SandboxClient(
             docId = docId,
             root = File(handle.dir, "assets/web"),
@@ -425,8 +425,9 @@ class WebPane(
         rendererDeaths.addLast(now)
         webView = WebView(context)
         paneFrozen = false
+        animationsHeld = false
         setUpWebView(webView)
-        bridge = WebBridge(webView, this)
+        bridge = WebBridge(webView, this).also { it.setFingerScroll(!interactive) }
         body.addView(webView, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         updateFreeze()
         if (rendererDeaths.size > MAX_RENDERER_DEATHS) {
@@ -641,6 +642,7 @@ class WebPane(
 
     private var pageSettled = false
     private var paneFrozen = false
+    private var animationsHeld = false
     private var thawUntil = 0L
     private val settleRunnable = Runnable { pageSettled = true; busySince = 0L; updateFreeze() }
     private val freezeCheck = Runnable { updateFreeze() }
@@ -690,9 +692,13 @@ class WebPane(
         // timers of every WebView (layout, parsing, JavaScript).
         // Not WebView.onPause(): Chromium then treats the page as hidden and drops its rendered tiles, so the finger that
         // thaws it (onResume) had to wait for the whole page to be drawn again before the scroll moved (scrolling lag).
-        if (frozen != paneFrozen) {
-            paneFrozen = frozen
-            bridge.setFrozen(frozen)
+        paneFrozen = frozen
+        // While a finger scrolls the page its animations and animation frames are held as well (the timers are not): on a
+        // page full of formulas and pictures the scroll then does not share the renderer with the animation.
+        val held = frozen || (fingerBusy && !exporting)
+        if (held != animationsHeld) {
+            animationsHeld = held
+            bridge.setFrozen(held)
         }
         WebTimers.want(this, frozen)
         main.removeCallbacks(freezeCheck)
@@ -781,6 +787,7 @@ class WebPane(
         fingerBusy = true
         host.arbiter.block(this, BlockReason.FINGER_GESTURE, true)
         deps.epd.acquireFast(FAST_OWNER)
+        updateFreeze()
     }
 
     private fun scheduleEndFinger() {
@@ -792,6 +799,7 @@ class WebPane(
         if (!fingerBusy) return
         fingerBusy = false
         deps.epd.releaseFast(FAST_OWNER)
+        updateFreeze()
         host.arbiter.block(this, BlockReason.FINGER_GESTURE, false)
         updateDriverInk()
         deps.epd.refresh(overlay, EpdMode.GU, null, EpdTiming.AFTER_DRAW)
@@ -1077,6 +1085,7 @@ class WebPane(
     private fun updateMode() {
         if (interactive) interactUntil = SystemClock.uptimeMillis() + INTERACT_IDLE_MS
         updateFreeze()
+        bridge.setFingerScroll(!interactive)
         val on = interactive
         host.arbiter.block(this, BlockReason.INTERACT_MODE, on)
         host.arbiter.block(this, BlockReason.READ_ONLY, docSettings.penMode == PenMode.READ_ONLY)
