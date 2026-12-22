@@ -15,12 +15,13 @@ dependencyResolutionManagement {
     repositories {
         // The Onyx SDK is only in the Boox repository below. Without these filters Gradle asks every repository above it
         // first, and a rate-limited answer (HTTP 429) from Maven Central fails the build instead of moving on.
-        google { content { excludeGroupByRegex("com\\.onyx\\..*") } }
+        // The same for dav4jvm (legacy app), which only JitPack has.
+        google { content { excludeGroupByRegex("com\\.onyx\\..*"); excludeGroup("com.github.bitfireAT") } }
         maven {
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-            content { excludeGroupByRegex("com\\.onyx\\..*") }
+            content { excludeGroupByRegex("com\\.onyx\\..*"); excludeGroup("com.github.bitfireAT") }
         }
-        mavenCentral { content { excludeGroupByRegex("com\\.onyx\\..*") } }
+        mavenCentral { content { excludeGroupByRegex("com\\.onyx\\..*"); excludeGroup("com.github.bitfireAT") } }
         maven {
             url = uri("https://jitpack.io")
             content { excludeGroupByRegex("com\\.onyx\\..*") }
