@@ -13,10 +13,18 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
-        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-        mavenCentral()
-        maven { url = uri("https://jitpack.io") }
+        // The Onyx SDK is only in the Boox repository below. Without these filters Gradle asks every repository above it
+        // first, and a rate-limited answer (HTTP 429) from Maven Central fails the build instead of moving on.
+        google { content { excludeGroupByRegex("com\\.onyx\\..*") } }
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            content { excludeGroupByRegex("com\\.onyx\\..*") }
+        }
+        mavenCentral { content { excludeGroupByRegex("com\\.onyx\\..*") } }
+        maven {
+            url = uri("https://jitpack.io")
+            content { excludeGroupByRegex("com\\.onyx\\..*") }
+        }
         maven {
             url = uri("http://repo.boox.com/repository/maven-public/")
             isAllowInsecureProtocol = true
