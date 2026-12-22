@@ -345,7 +345,7 @@ internal class ToolbarOptions(
             lateinit var v: WidthSlot
             v = WidthSlot(context, dia.coerceIn(3f, 20f), i == slots.width, context.getString(R.string.width_slot, i + 1), {
                 ToolEdits.selectWidth(controller, kind, i)
-            }) { WidthPopup(popups, v, controller, kind).show() }
+            }, { WidthPopup(popups, v, controller, kind, xdpi).show() }, app.notate.editor.popup.WidthSteps.short(mm))
             row.addView(v)
         }
     }

@@ -36,6 +36,8 @@
 
     <string name="pen_settings">Pen settings</string>
     <string name="pen_thickness">Thickness</string>
+    <string name="width_thinner">Thinner</string>
+    <string name="width_thicker">Thicker</string>
     <string name="pen_pressure">Pressure sensitivity</string>
     <string name="pen_color">Color</string>
     <string name="pen_ballpoint">Ballpoint</string>
