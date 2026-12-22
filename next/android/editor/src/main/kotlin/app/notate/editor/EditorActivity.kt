@@ -388,6 +388,8 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
 
     // --- Toolbar --------------------------------------------------------------------------------------------
 
+    override fun onClearPage() { pane?.clearCurrentPage() }
+
     override fun onInsertImage() {
         val i = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
         try {

@@ -3,6 +3,9 @@ package app.notate.web.layout
 import android.content.Context
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.webkit.ScriptHandler
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import kotlin.math.roundToInt
 
 /**
@@ -92,10 +95,33 @@ class WebBridge(private val webView: WebView, private val listener: Listener) {
         webView.addJavascriptInterface(JsApi(), NAME)
     }
 
+    private var fingerScroll = false
+    private var touchInstalled = false
+    private var startScript: ScriptHandler? = null
+
+    /**
+     * Whether a finger scrolls the page wherever it lands (Write mode) or the page's own touch handlers decide (Interact
+     * mode); see `touch.js`. The script runs before the page's scripts in every frame where the WebView supports document
+     * start scripts; on an older WebView it is injected with the bridge and only catches listeners added after that.
+     */
+    fun setFingerScroll(on: Boolean) {
+        if (touchInstalled && fingerScroll == on) return
+        fingerScroll = on
+        touchInstalled = true
+        runCatching { startScript?.remove() }
+        startScript = null
+        runCatching {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                startScript = WebViewCompat.addDocumentStartJavaScript(webView, touchScript(webView.context) + "\n__notateTouch.set($on);", setOf("*"))
+            }
+        }
+        if (webView.settings.javaScriptEnabled) webView.evaluateJavascript("window.__notateTouch&&__notateTouch.set($on)", null)
+    }
+
     /** Injects the script, then locks the layout to [widthCss] and applies reduce motion. Safe to call twice per page. */
     fun inject(widthCss: Float, reduceMotion: Boolean) {
         if (!webView.settings.javaScriptEnabled) return
-        val js = script(webView.context) +
+        val js = touchScript(webView.context) + "\n__notateTouch.set($fingerScroll);\n" + script(webView.context) +
             "\nwindow.__notate&&(__notate.setLayout(${widthCss.roundToInt()}),__notate.setReduceMotion($reduceMotion));"
         webView.evaluateJavascript(js, null)
     }
@@ -141,9 +167,15 @@ class WebBridge(private val webView: WebView, private val listener: Listener) {
         const val FEATURE_MODULES = 8
         private const val ALL_FEATURES = 15
         private const val ASSET = "notate-web/bridge.js"
+        private const val TOUCH_ASSET = "notate-web/touch.js"
         private const val MAX_CSS = 1_000_000f
 
         @Volatile private var cached: String? = null
+
+        @Volatile private var cachedTouch: String? = null
+
+        private fun touchScript(context: Context): String =
+            cachedTouch ?: context.assets.open(TOUCH_ASSET).bufferedReader().use { it.readText() }.also { cachedTouch = it }
 
         private fun script(context: Context): String =
             cached ?: context.assets.open(ASSET).bufferedReader().use { it.readText() }.also { cached = it }

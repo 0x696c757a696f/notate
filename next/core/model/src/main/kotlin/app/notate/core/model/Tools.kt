@@ -2,7 +2,7 @@ package app.notate.core.model
 
 import kotlinx.serialization.Serializable
 
-@Serializable enum class ToolKind { PEN, HIGHLIGHTER, ERASER, LASSO, SHAPE, TEXT, IMAGE, LINK, ZOOM_WINDOW, HAND, INSERT_SPACE }
+@Serializable enum class ToolKind { PEN, HIGHLIGHTER, ERASER, LASSO, SHAPE, TEXT, IMAGE, LINK, ZOOM_WINDOW, HAND, INSERT_SPACE, TAPE }
 @Serializable enum class EraserMode { PARTIAL, STROKE, LASSO }
 @Serializable enum class LassoMode { FREEFORM, RECTANGLE }
 
@@ -26,4 +26,8 @@ data class ToolPreset(
     /** TEXT tool: bold and alignment of new text boxes (colour and size are [color] / [widthPt]). */
     val bold: Boolean = false,
     val align: TextAlign = TextAlign.LEFT,
+    /** HIGHLIGHTER: the stroke becomes a straight line from where the pen went down to where it was lifted. */
+    val straight: Boolean = false,
+    /** SHAPE: closed shapes are filled with a light tint of the line colour. */
+    val fillShapes: Boolean = false,
 )

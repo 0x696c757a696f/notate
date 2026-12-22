@@ -25,7 +25,12 @@ data class Stroke(
     val points: StrokePoints,
     override val bounds: Rect,
 ) : Item {
-    override val layer: Layer get() = if (style.pen == PenType.HIGHLIGHTER) Layer.HIGHLIGHT else Layer.INK
+    override val layer: Layer
+        get() = when (style.pen) {
+            PenType.HIGHLIGHTER -> Layer.HIGHLIGHT
+            PenType.TAPE -> Layer.OVERLAY       // tape covers ink
+            else -> Layer.INK
+        }
     override fun transformed(a: Affine): Item = transformStroke(this, a)
 }
 

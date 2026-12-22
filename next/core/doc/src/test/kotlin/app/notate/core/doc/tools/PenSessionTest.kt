@@ -42,6 +42,15 @@ class PenSessionTest {
         assertThat((r.items().single() as Stroke).points.size).isEqualTo(1)
     }
 
+    @Test fun straightHighlighterIsOneLevelSegment() = runTest {
+        val r = ToolRig(this)
+        val s = PenSession(ToolPreset(ToolKind.HIGHLIGHTER, color = 0x80FFE14D.toInt(), widthPt = 8f, straight = true), r.ctx)
+        s.begin(ip(10f, 50f)); s.move(listOf(ip(60f, 56f, 10), ip(120f, 47f, 20))); s.end(ip(200f, 54f, 30))
+        val st = r.items().single() as Stroke
+        assertThat(st.points.size).isEqualTo(2)
+        assertThat(st.points.xy.toList()).containsExactly(10f, 50f, 200f, 50f).inOrder()   // nearly level: made level
+    }
+
     @Test fun highlighterGoesToHighlightLayer() = runTest {
         val r = ToolRig(this)
         val s = PenSession(ToolPreset(ToolKind.HIGHLIGHTER, color = 0x80FFE14D.toInt(), widthPt = 8f), r.ctx)

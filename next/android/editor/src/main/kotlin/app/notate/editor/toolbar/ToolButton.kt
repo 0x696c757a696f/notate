@@ -8,10 +8,13 @@ import android.widget.ImageView
 import app.notate.editor.ui.Ink
 import app.notate.editor.ui.Tooltip
 import app.notate.editor.ui.dp
-import app.notate.editor.ui.invertingBackground
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.StateListDrawable
 
 /**
- * Toolbar icon button: 48 dp target with a 28 dp icon. States: normal, selected (black, white icon), pressed (inverted) and
+ * Toolbar icon button: 48 dp target with a 28 dp icon. States: normal, selected (a black rounded tile set in from the
+ * edges of the target, white icon; neighbours that are both dark do not merge into one block), pressed (the same tile) and
  * unavailable (38 % grey; it stays clickable so that a long press can explain why). Long press shows [label], or [reason]
  * when unavailable. Main thread only.
  */
@@ -34,7 +37,7 @@ class ToolButton(context: Context, icon: Int, val label: String, size: Int = 48)
         scaleType = ImageView.ScaleType.FIT_CENTER
         val pad = dp((size - ICON_DP) / 2)
         setPadding(pad, pad, pad, pad)
-        background = invertingBackground()
+        background = pill()
         layoutParams = android.widget.LinearLayout.LayoutParams(dp(size), dp(48))
         setOnClickListener { if (available) action?.invoke() }
         setOnLongClickListener {
@@ -57,6 +60,16 @@ class ToolButton(context: Context, icon: Int, val label: String, size: Int = 48)
     /** Replaces the tooltip by [block] for an available button (e.g. the Axes kind chooser). */
     fun onLongClick(block: () -> Unit): ToolButton { longAction = block; return this }
 
+    /** The selected / pressed look: a rounded black tile [INSET_DP] inside the touch target. */
+    private fun pill(): StateListDrawable {
+        fun tile() = InsetDrawable(GradientDrawable().apply { setColor(Ink.BLACK); cornerRadius = dp(RADIUS_DP).toFloat() }, dp(INSET_DP))
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), tile())
+            addState(intArrayOf(android.R.attr.state_selected), tile())
+            addState(intArrayOf(), android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        }
+    }
+
     private fun applyTint() {
         imageTintList = if (reason != null) {
             ColorStateList.valueOf(Ink.DISABLED)
@@ -70,5 +83,7 @@ class ToolButton(context: Context, icon: Int, val label: String, size: Int = 48)
 
     companion object {
         const val ICON_DP = 28
+        const val INSET_DP = 4
+        const val RADIUS_DP = 10
     }
 }

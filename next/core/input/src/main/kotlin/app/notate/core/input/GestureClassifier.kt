@@ -64,6 +64,11 @@ class GestureClassifier(
     private val longPressMs: Long = 500,
     private val multiTapMaxMs: Long = 250,
     private val multiTapSlopPx: Float,
+    /**
+     * Two fingers must come together or apart by this much before they zoom. Until then they only move the page: nobody
+     * keeps two fingers exactly the same distance apart while dragging, and without this every two-finger drag also zoomed.
+     */
+    private val zoomSlopPx: Float = multiTapSlopPx * 2f,
 ) {
     companion object {
         /** All fingers must be up within this long after the first one landed for a tap. */
@@ -92,6 +97,7 @@ class GestureClassifier(
     private var panX = 0f
     private var panY = 0f
     private var prevDist = 1f
+    private var zooming = false
     private var prevAngle = 0.0
     private var prevMx = 0f
     private var prevMy = 0f
@@ -275,6 +281,7 @@ class GestureClassifier(
         val bx = if (fromStart) b.startX else b.x
         val by = if (fromStart) b.startY else b.y
         prevDist = maxOf(hypot(ax - bx, ay - by), 1f)
+        zooming = false
         prevMx = (ax + bx) / 2f
         prevMy = (ay + by) / 2f
         prevAngle = atan2((by - ay).toDouble(), (bx - ax).toDouble())
@@ -287,7 +294,13 @@ class GestureClassifier(
         val dist = maxOf(hypot(a.x - b.x, a.y - b.y), 1f)
         val mx = (a.x + b.x) / 2f
         val my = (a.y + b.y) / 2f
-        val scale = dist / prevDist
+        // Before the fingers have clearly spread or closed, the distance stays as it was at the start: no zoom, and no jump
+        // when zooming does begin.
+        if (!zooming && abs(dist - prevDist) > zoomSlopPx) {
+            zooming = true
+            prevDist = dist
+        }
+        val scale = if (zooming) dist / prevDist else 1f
         val dx = mx - prevMx
         val dy = my - prevMy
         val angle = atan2((b.y - a.y).toDouble(), (b.x - a.x).toDouble())
@@ -295,7 +308,7 @@ class GestureClassifier(
         while (turn > 180.0) turn -= 360.0
         while (turn < -180.0) turn += 360.0
         if (abs(scale - 1f) < 1e-6f && dx == 0f && dy == 0f && turn == 0.0) return
-        prevDist = dist
+        if (zooming) prevDist = dist
         prevMx = mx
         prevMy = my
         prevAngle = angle

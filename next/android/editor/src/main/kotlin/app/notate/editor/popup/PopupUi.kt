@@ -45,7 +45,8 @@ object PopupUi {
 
 /**
  * Horizontal slider drawn by hand (no theme, no animation). [onLive] fires while dragging, [onCommit] once when the finger or
- * pen lifts. Values run from [min] to [max].
+ * pen lifts. Values run from [min] to [max]. With [power] above 1 the low end of the range gets more of the track (a pen
+ * width: most of the useful values are thin); [snap] rounds every value the knob produces.
  */
 class SliderView(
     context: Context,
@@ -54,6 +55,8 @@ class SliderView(
     value: Float,
     private val onLive: (Float) -> Unit,
     private val onCommit: (Float) -> Unit,
+    private val power: Float = 1f,
+    private val snap: (Float) -> Float = { it },
 ) : View(context) {
     var value: Float = value.coerceIn(min, max)
         private set
@@ -65,14 +68,19 @@ class SliderView(
         minimumHeight = dp(44)
     }
 
+    /** Moves the knob without reporting (the value was changed by a button next to the slider). */
+    fun show(v: Float) {
+        value = v.coerceIn(min, max)
+        invalidate()
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(resolveSize(dp(240), widthMeasureSpec), resolveSize(dp(44), heightMeasureSpec))
     }
 
     private fun knobX(): Float {
         val l = dp(KNOB_R).toFloat()
-        val frac = if (max > min) (value - min) / (max - min) else 0f
-        return l + frac * (width - 2 * l)
+        return l + SliderScale.fraction(value, min, max, power) * (width - 2 * l)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -103,10 +111,18 @@ class SliderView(
     private fun set(x: Float) {
         val l = dp(KNOB_R).toFloat()
         val span = (width - 2 * l).coerceAtLeast(1f)
-        val frac = ((x - l) / span).coerceIn(0f, 1f)
-        value = min + frac * (max - min)
+        value = snap(SliderScale.value((x - l) / span, min, max, power)).coerceIn(min, max)
         invalidate()
     }
 
     private companion object { const val KNOB_R = 14 }
+}
+
+/** Track position ↔ value of a [SliderView]: `value = min + fraction^power × (max − min)`. Pure. */
+object SliderScale {
+    fun value(fraction: Float, min: Float, max: Float, power: Float): Float =
+        min + Math.pow(fraction.coerceIn(0f, 1f).toDouble(), power.toDouble()).toFloat() * (max - min)
+
+    fun fraction(value: Float, min: Float, max: Float, power: Float): Float =
+        if (max > min) Math.pow(((value - min) / (max - min)).coerceIn(0f, 1f).toDouble(), 1.0 / power).toFloat() else 0f
 }

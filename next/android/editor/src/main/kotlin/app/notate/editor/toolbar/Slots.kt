@@ -38,7 +38,10 @@ internal class ColorSlot(context: Context, var argb: Int, selected: Boolean, lab
     }
 }
 
-/** A width / size slot: a black dot of [diameterDp]; selected = ring. Tapping a selected slot edits it ([onEdit], may be null). */
+/**
+ * A width / size slot: a black dot of [diameterDp] with its value under it ([caption], e.g. "0.4"; null = none);
+ * selected = ring. Tapping a selected slot edits it ([onEdit], may be null).
+ */
 internal class WidthSlot(
     context: Context,
     private val diameterDp: Float,
@@ -46,10 +49,17 @@ internal class WidthSlot(
     label: String,
     onSelect: () -> Unit,
     onEdit: (() -> Unit)?,
+    private val caption: String? = null,
 ) : View(context) {
     private val picked = selected
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Ink.BLACK }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Ink.BLACK }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Ink.BLACK
+        textAlign = Paint.Align.CENTER
+        textSize = 10f * resources.displayMetrics.scaledDensity
+        isFakeBoldText = selected
+    }
 
     init {
         contentDescription = label
@@ -61,11 +71,12 @@ internal class WidthSlot(
 
     override fun onDraw(canvas: Canvas) {
         val cx = width / 2f
-        val cy = height / 2f
+        val cy = if (caption == null) height / 2f else height / 2f - dp(6)
         canvas.drawCircle(cx, cy, dp(1) * diameterDp / 2f, dot)
         if (picked) {
             ring.strokeWidth = dp(2).toFloat()
-            canvas.drawCircle(cx, cy, dp(15).toFloat(), ring)
+            canvas.drawCircle(cx, cy, dp(if (caption == null) 15 else 13).toFloat(), ring)
         }
+        if (caption != null) canvas.drawText(caption, cx, height - dp(3).toFloat(), text)
     }
 }

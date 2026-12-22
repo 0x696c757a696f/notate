@@ -50,13 +50,19 @@ interface ToolbarActions {
     /** The Image button was tapped: pick a picture and place it on the page. */
     fun onInsertImage() {}
 
+    /** Eraser options, Clear page (already confirmed): remove everything written on the page in view. Undoable. */
+    fun onClearPage() {}
+
     /** The toolbar's picture changed (tool switch, selection): the window may refresh its area. */
     fun onToolbarChanged() {}
 }
 
 /**
- * The 52 dp tool bar (04 §3.1): tools on the left, the options of the active tool in the middle, Undo / Redo / Pages / Split /
- * More on the right. Everything reads and writes the shared [ToolController]. Main thread only.
+ * The tool bar, two rows like GoodNotes: tools on the left and Undo / Redo / Pages / Split / More on the right of the first
+ * row, and the options of the active tool (colours, widths, modes) on a row of their own below. With the options squeezed
+ * between the tools and the actions of one row, a portrait screen left them about 230 dp: the width slots were scrolled out
+ * of sight. The tools scroll sideways if there are more than fit. Everything reads and writes the shared [ToolController].
+ * Main thread only.
  */
 class ToolbarView(
     context: Context,
@@ -68,10 +74,14 @@ class ToolbarView(
     private class Def(val kind: ToolKind?, val cap: Capability, val button: ToolButton, val hidable: ToolbarTool? = null)
 
     private val tools = ArrayList<Def>()
+    private val groupDividers = ArrayList<View>()
+    private val rowDivider = View(context).apply { setBackgroundColor(Ink.GRAY) }
     private val middle = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val leftGroup: LinearLayout
     private val rightGroup: LinearLayout
     private val hScroll: HorizontalScrollView
+    private val topRow = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private val toolScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; overScrollMode = OVER_SCROLL_NEVER }
     private val vScroll: ScrollView
     private val vBox = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
 
@@ -137,14 +147,20 @@ class ToolbarView(
             }
             return Def(kind, cap, b, hidable).also { tools.add(it); left.addView(b) }
         }
+        // Groups as in GoodNotes: select | write | insert | view. A thin grey rule between them.
+        fun group() = View(context).apply { setBackgroundColor(Ink.GRAY) }.also { groupDividers.add(it); left.addView(it) }
         tool(ToolKind.LASSO, Capability.LASSO, R.drawable.ic_highlight_alt, R.string.tool_lasso, ToolbarTool.LASSO)
+        group()
         tool(ToolKind.PEN, Capability.PEN, R.drawable.ic_pen, R.string.tool_pen)
         tool(ToolKind.HIGHLIGHTER, Capability.HIGHLIGHTER, R.drawable.ic_border_color, R.string.tool_highlighter, ToolbarTool.HIGHLIGHTER)
         tool(ToolKind.ERASER, Capability.ERASER, R.drawable.ic_eraser, R.string.tool_eraser)
+        tool(ToolKind.TAPE, Capability.TAPE, R.drawable.ic_tape, R.string.tool_tape, ToolbarTool.TAPE)
+        group()
         tool(ToolKind.SHAPE, Capability.SHAPES, R.drawable.ic_category, R.string.tool_shapes, ToolbarTool.SHAPE)
         tool(ToolKind.TEXT, Capability.TEXT, R.drawable.ic_text_fields, R.string.tool_text, ToolbarTool.TEXT)
         tool(ToolKind.IMAGE, Capability.IMAGE, R.drawable.ic_image, R.string.tool_image, ToolbarTool.IMAGE)
         tool(ToolKind.INSERT_SPACE, Capability.INSERT_SPACE, R.drawable.ic_vertical_align_center, R.string.tool_insert_space, ToolbarTool.INSERT_SPACE)
+        group()
         rulerDef = tool(null, Capability.RULER, R.drawable.ic_straighten, R.string.tool_ruler, ToolbarTool.RULER)
         rulerDef.button.onLongClick {
             MoreMenu(
@@ -186,15 +202,24 @@ class ToolbarView(
         vBox.removeAllViews()
         hScroll.removeAllViews()
         vScroll.removeAllViews()
+        topRow.removeAllViews()
+        toolScroll.removeAllViews()
         (middle.parent as? android.view.ViewGroup)?.removeView(middle)
-        orientation = if (v) VERTICAL else HORIZONTAL
-        gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        orientation = VERTICAL
+        gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.NO_GRAVITY
         leftGroup.orientation = if (v) VERTICAL else HORIZONTAL
         rightGroup.orientation = if (v) VERTICAL else HORIZONTAL
         middle.orientation = if (v) VERTICAL else HORIZONTAL
         middle.gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        middle.setPadding(if (v) 0 else dp(8), 0, if (v) 0 else dp(8), 0)
+        leftGroup.gravity = if (v) Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL
+        for (d in groupDividers) {
+            d.layoutParams = LayoutParams(dp(if (v) 28 else 1), dp(if (v) 1 else 28)).apply {
+                if (v) { topMargin = dp(4); bottomMargin = dp(4) } else { leftMargin = dp(6); rightMargin = dp(6) }
+            }
+        }
         background = LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), GradientDrawable().apply { setColor(Color.BLACK) })).also {
-            if (v) it.setLayerInset(1, dp(size.verticalBarDp - 1), 0, 0, 0) else it.setLayerInset(1, 0, dp(size.barDp - 1), 0, 0)
+            if (v) it.setLayerInset(1, dp(size.verticalBarDp - 1), 0, 0, 0) else it.setLayerInset(1, 0, dp(size.barDp + OPTIONS_DP - 1), 0, 0)
         }
         if (v) {
             // One scrolling column: tools, options of the active tool, actions.
@@ -204,17 +229,20 @@ class ToolbarView(
             vScroll.addView(vBox)
             addView(vScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         } else {
-            addView(leftGroup)
-            hScroll.addView(middle)
-            addView(hScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-            addView(rightGroup)
+            toolScroll.addView(leftGroup)
+            topRow.addView(toolScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            topRow.addView(rightGroup)
+            addView(topRow, LayoutParams(LayoutParams.MATCH_PARENT, dp(size.barDp) - dp(1)))
+            addView(rowDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)).apply { leftMargin = dp(12); rightMargin = dp(12) })
+            hScroll.addView(middle, android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(hScroll, LayoutParams(LayoutParams.MATCH_PARENT, dp(OPTIONS_DP)))
         }
         if (last != null) render(last!!, force = true)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (vertical) super.onMeasure(MeasureSpec.makeMeasureSpec(dp(size.verticalBarDp), MeasureSpec.EXACTLY), heightMeasureSpec)
-        else super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(size.barDp), MeasureSpec.EXACTLY))
+        else super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(size.barDp + OPTIONS_DP), MeasureSpec.EXACTLY))
     }
 
     /** Greys out what the focused pane cannot do; if the active tool became unavailable the pen is selected. */
@@ -285,7 +313,7 @@ class ToolbarView(
         last = state
         for (d in tools) d.button.isSelected = if (d === zoomDef) zoomOn else if (d.kind == null) guide != null else d.kind == state.active
         middle.removeAllViews()
-        val o = ToolbarOptions(context, middle, controller, popups, xdpi, gridAvailable)
+        val o = ToolbarOptions(context, middle, controller, popups, xdpi, gridAvailable) { actions.onClearPage() }
         when (state.active) {
             ToolKind.PEN -> o.penOptions(state, ToolKind.PEN)
             ToolKind.HIGHLIGHTER -> o.penOptions(state, ToolKind.HIGHLIGHTER)
@@ -300,6 +328,9 @@ class ToolbarView(
 
     companion object {
         const val HEIGHT_DP = 52
+
+        /** Height of the options row under the tools. */
+        const val OPTIONS_DP = 48
         const val WIDTH_DP = 64
     }
 }
@@ -312,6 +343,7 @@ internal class ToolbarOptions(
     private val popups: PopupHost,
     private val xdpi: Float,
     private val gridAvailable: Boolean = true,
+    private val onClearPage: () -> Unit = {},
 ) {
     private fun divider() {
         val v = row.orientation == LinearLayout.VERTICAL
@@ -345,8 +377,16 @@ internal class ToolbarOptions(
             lateinit var v: WidthSlot
             v = WidthSlot(context, dia.coerceIn(3f, 20f), i == slots.width, context.getString(R.string.width_slot, i + 1), {
                 ToolEdits.selectWidth(controller, kind, i)
-            }) { WidthPopup(popups, v, controller, kind).show() }
+            }, { WidthPopup(popups, v, controller, kind, xdpi).show() }, app.notate.editor.popup.WidthSteps.short(mm))
             row.addView(v)
+        }
+        if (kind == ToolKind.HIGHLIGHTER) {
+            divider()
+            row.addView(
+                ToolButton(context, R.drawable.ic_horizontal_rule, context.getString(R.string.highlighter_straight)).onClick {
+                    controller.update { it.copy(highlighterStraight = !it.highlighterStraight) }
+                }.also { it.isSelected = s.highlighterStraight },
+            )
         }
     }
 
@@ -373,6 +413,18 @@ internal class ToolbarOptions(
                 controller.update { it.copy(eraseHighlighterOnly = !it.eraseHighlighterOnly) }
             }.also { it.isSelected = s.eraseHighlighterOnly },
         )
+        row.addView(
+            ToolButton(context, R.drawable.ic_keyboard_return, context.getString(R.string.eraser_auto_return)).onClick {
+                controller.update { it.copy(eraserAutoReturn = !it.eraserAutoReturn) }
+            }.also { it.isSelected = s.eraserAutoReturn },
+        )
+        divider()
+        // Two taps: the button only opens a one-line menu, so a slip of the finger cannot empty a page.
+        lateinit var clear: ToolButton
+        clear = ToolButton(context, R.drawable.ic_clear_page, context.getString(R.string.clear_page)).onClick {
+            MoreMenu(popups, clear, listOf(MenuEntry(context.getString(R.string.clear_page_confirm)) { onClearPage() })).show()
+        }
+        row.addView(clear)
     }
 
     fun shapeOptions(s: ToolState) {
@@ -414,6 +466,11 @@ internal class ToolbarOptions(
         ab.isSelected = axes
         row.addView(ab)
         divider()
+        row.addView(
+            ToolButton(context, R.drawable.ic_shape_fill, context.getString(R.string.shape_fill)).onClick {
+                controller.update { it.copy(shapeFill = !it.shapeFill) }
+            }.also { it.isSelected = s.shapeFill },
+        )
         row.addView(
             ToolButton(context, R.drawable.ic_grid_on, context.getString(R.string.snap_to_grid)).onClick {
                 controller.update { it.copy(snapToGrid = !it.snapToGrid) }

@@ -62,15 +62,14 @@ class PenSettingsPopup(
         }
         markRows()
 
-        val widthLabel = PopupUi.text(ctx, mmText(ToolEdits.mm(width)), 14f, Ink.SECONDARY)
-        content.addView(labelRow(ctx, ctx.getString(R.string.pen_thickness), widthLabel))
+        content.addView(PopupUi.text(ctx, ctx.getString(R.string.pen_thickness), 14f, Ink.SECONDARY).apply { setPadding(0, ctx.dp(8), 0, 0) })
         content.addView(
-            SliderView(ctx, MIN_MM, MAX_MM, ToolEdits.mm(width).coerceIn(MIN_MM, MAX_MM), onLive = { widthLabel.text = mmText(it) }, onCommit = {
+            WidthControl(ctx, false, ToolEdits.mm(width), onLive = { mm -> samples.forEach { (t, v) -> v.setStyle(t, color, app.notate.core.model.Units.mm(mm)) } }) {
                 ToolEdits.setWidthMm(controller, ToolKind.PEN, it)
                 val pt = controller.state.value.pen.widthsPt[controller.state.value.pen.width]
                 samples.forEach { (t, v) -> v.setStyle(t, color, pt) }
-                host.refresh()
-            }),
+            },
+            LinearLayout.LayoutParams(ctx.dp(328), LinearLayout.LayoutParams.WRAP_CONTENT),
         )
 
         val pLabel = PopupUi.text(ctx, pressureText(slots.pressure), 14f, Ink.SECONDARY)
@@ -107,6 +106,7 @@ class PenSettingsPopup(
             PenType.DASHED -> R.string.pen_dashed
             PenType.DOTTED -> R.string.pen_dotted
             PenType.HIGHLIGHTER -> R.string.tool_highlighter
+            PenType.TAPE -> R.string.tool_tape
         },
     )
 
@@ -114,7 +114,7 @@ class PenSettingsPopup(
         val TYPES = listOf(PenType.BALLPOINT, PenType.FOUNTAIN, PenType.FINELINER, PenType.PENCIL, PenType.DASHED, PenType.DOTTED)
         const val MIN_MM = 0.1f
         const val MAX_MM = 3.0f
-        fun mmText(mm: Float): String = String.format(Locale.US, "%.2f mm", mm)
+        fun mmText(mm: Float): String = WidthSteps.text(mm)
         fun pressureText(v: Float): String = String.format(Locale.US, "%.2f", v)
     }
 }

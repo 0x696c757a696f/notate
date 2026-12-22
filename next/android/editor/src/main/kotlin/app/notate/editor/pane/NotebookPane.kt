@@ -122,7 +122,8 @@ class NotebookPane(
     private val cache = TileCache(TileCache.defaultMaxBytes((context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass))
     /** Handout pages (text, formulas, questions) are drawn as the page background; taps on questions go to [tapFlow]. */
     private val handout = app.notate.render.flow.FlowBackground(handle::assetFile, { editor.meta.value.flow })
-    private val rasterizer = TileRenderer(BackgroundRendererSet().also { it.registerFlow(handout) }, InkRenderer(GeometryCache(), images), pdf?.tiles)
+    private val inkRenderer = InkRenderer(GeometryCache(), images)
+    private val rasterizer = TileRenderer(BackgroundRendererSet().also { it.registerFlow(handout) }, inkRenderer, pdf?.tiles)
     // Pages by id. Looked up for every visible page and tile on every scroll frame; searching the page list each time was
     // linear in the page count. Rebuilt only when the page list itself changed.
     private var infoList: List<PageInfo>? = null
@@ -587,6 +588,7 @@ class NotebookPane(
                 if (objects.editingText) { objects.finishTextEdit(); return }
                 if (objects.onTap(x, y)) return
                 if (tapFlow(x, y)) return
+                if (tapTape(x, y)) return
                 if (selection.selection.value != null) selection.clear()
                 if (canvasView.addCardRect()?.contains(x, y) == true || canvasView.addButtonRect()?.contains(x, y) == true) addPageAtEnd()
             }
@@ -602,6 +604,20 @@ class NotebookPane(
                 Tap3Action.OFF -> Unit
             }
         }
+    }
+
+    /** A finger tap on a cover tape opens it, a second tap closes it again. Only the picture changes, not the document. */
+    private fun tapTape(x: Float, y: Float): Boolean {
+        val at = PaneCoords.toPage(viewport, layout, x, y) ?: return false
+        val content = editor.content(at.page) ?: return false
+        val slop = TAPE_TAP_SLOP_DP * density / viewport.scale
+        val near = content.query(Rect(at.x - slop, at.y - slop, at.x + slop, at.y + slop))
+        val tape = app.notate.core.doc.tools.TapeHit.at(near, at.x, at.y, slop) ?: return false
+        val id = tape.id.value
+        inkRenderer.revealedTapes = inkRenderer.revealedTapes.let { if (id in it) it - id else it + id }
+        scheduler.invalidate(at.page, tape.bounds)
+        requestTiles()
+        return true
     }
 
     /** A finger tap on a handout page: picking an option or pressing a question's button changes the stored answer. */
@@ -897,6 +913,7 @@ class NotebookPane(
         if (!viaDriver) deps.epd.releaseFast(INK_OWNER)
         activeCtx?.constraint = false
         restoreEraser()
+        deps.toolController.gestureEnded()
         val page = strokePage
         val rect = strokeBounds
         if (rect != null) {
@@ -1520,6 +1537,14 @@ class NotebookPane(
 
     override fun importImage(uri: android.net.Uri) = objects.importImage(uri)
 
+    override fun clearCurrentPage() {
+        val page = currentPage ?: return
+        val items = editor.content(page)?.all()?.toList().orEmpty()
+        if (items.isEmpty()) return
+        selection.clear()
+        editor.apply(app.notate.core.model.edit.Edit.Items(page, items, emptyList()))
+    }
+
     override fun hitsOwnUi(x: Float, y: Float): Boolean = objects.hitsEditor(x, y)
 
     /** Adds a link over [frame] of [page] (the selection's "Link…" action, R2-4). */
@@ -1553,6 +1578,9 @@ class NotebookPane(
 
     private companion object {
         const val TAG = "NotebookPane"
+
+        /** How far outside a cover tape a fingertip may land and still open it. */
+        const val TAPE_TAP_SLOP_DP = 6f
         const val LOG_FIRST = 5
         const val FIT_MARGIN_DP = 12f
         const val ZOOM_RENDER_DELAY_MS = 150L

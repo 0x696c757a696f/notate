@@ -22,7 +22,7 @@ object DriverInkPolicy {
         val stroke = when (style.pen) {
             PenType.FOUNTAIN -> DriverStroke.FOUNTAIN
             PenType.BALLPOINT, PenType.FINELINER, PenType.PENCIL -> DriverStroke.PENCIL
-            PenType.HIGHLIGHTER -> DriverStroke.MARKER
+            PenType.HIGHLIGHTER, PenType.TAPE -> DriverStroke.MARKER
             PenType.DASHED, PenType.DOTTED -> DriverStroke.DASH
         }
         val color = if (style.pen == PenType.HIGHLIGHTER) LIGHT_GRAY else if (luma(style.color) < 0.5f) BLACK else DARK_GRAY
