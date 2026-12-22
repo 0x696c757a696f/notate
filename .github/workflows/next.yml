@@ -63,15 +63,6 @@ jobs:
           :next:platform:testDebugUnitTest :next:render:testDebugUnitTest :next:editor:testDebugUnitTest
           :next:pdf:testDebugUnitTest :next:web:testDebugUnitTest :next:export:testDebugUnitTest
           :next:search:testDebugUnitTest :next:library:testDebugUnitTest :next:app:testDebugUnitTest
-      # TEMPORARY (removed in the next commit): get the rendered sample handout out through the job log.
-      - name: Handout preview (base64 PNG)
-        if: always()
-        run: |
-          f=next/android/render/build/handout-preview.png
-          ls -la "$f" || true
-          grep -rh "handout-preview:" next/android/render/build/test-results/ | head -3 || true
-          grep -rh -A12 "HandoutPreviewTest" next/android/render/build/test-results/testDebugUnitTest/*HandoutPreviewTest.xml | head -60 || true
-          if [ -f "$f" ]; then echo "PNG-BEGIN"; base64 -w 120 "$f"; echo "PNG-END"; fi
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
