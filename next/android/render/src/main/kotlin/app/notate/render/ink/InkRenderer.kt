@@ -136,9 +136,7 @@ class InkRenderer(private val geometry: GeometryCache, private val images: Image
         const val LINK_COLOR = 0xFF000000.toInt()
         /** 10 dp on the Boox (227 dpi) at 100 % zoom is about 4.5 pt of page. */
         const val LINK_ICON_PT = 5f
-    }
 
-    private companion object {
         /** Opacity of a tape that was tapped open. */
         const val TAPE_OPEN_ALPHA = 0x30
     }
