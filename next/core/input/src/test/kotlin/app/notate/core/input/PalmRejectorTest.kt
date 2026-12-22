@@ -145,6 +145,7 @@ class PalmRejectorTest {
 
     @Test
     fun `a contact that grows to palm size right after landing is still a palm`() {
+        rejector.onHoverExit(8_000L) // the pen was here two seconds ago
         assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L)))
         assertEquals(PalmRejector.Decision.CANCEL_ONGOING, rejector.onTouch(touch(TouchAction.MOVE, 10_080L, major = 260f)))
         assertTrue(rejector.palmSizedGesture)
@@ -152,13 +153,27 @@ class PalmRejectorTest {
 
     @Test
     fun `a palm that lands beside a scrolling finger still cancels the scroll`() {
+        rejector.onHoverExit(8_000L) // the pen was here two seconds ago
         assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L)))
         assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.MOVE, 10_500L)))
         assertEquals(PalmRejector.Decision.CANCEL_ONGOING, rejector.onTouch(touch(TouchAction.POINTER_DOWN, 10_600L, major = 260f)))
     }
 
     @Test
+    fun `with no pen around a large contact still drags the page`() {
+        // A flat or pressing fingertip reports a huge contact on some panels; without a pen there is no writing hand to protect.
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L, major = 260f)))
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.MOVE, 10_050L, major = 300f)))
+        assertFalse(rejector.palmSizedGesture)
+        rejector.onTouch(touch(TouchAction.UP, 10_100L))
+        // The pen left more than five seconds ago: the same.
+        rejector.onHoverExit(20_000L)
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 25_100L, major = 260f)))
+    }
+
+    @Test
     fun `a palm sized contact is rejected and flagged`() {
+        rejector.onHoverExit(8_000L) // the pen was here two seconds ago
         assertEquals(PalmRejector.Decision.REJECT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L, major = 260f)))
         assertTrue(rejector.palmSizedGesture)
         rejector.onTouch(touch(TouchAction.UP, 10_100L, major = 260f))

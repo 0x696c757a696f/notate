@@ -57,6 +57,14 @@ class PalmRejector(
         /** A touch can only be judged a palm by its contact size this long after it landed. */
         const val SIZE_DECISION_MS = 150L
 
+        /**
+         * The contact-size rule only applies this long after the pen was last seen (hovering or writing). A palm matters
+         * while a hand is writing. With no pen around there is nothing to protect, and panels report a flat or pressing
+         * fingertip as a very large contact: once the size rule had calibrated itself (after 20 touches) such a finger
+         * could no longer drag the page at all.
+         */
+        const val PEN_AROUND_MS = 5_000L
+
         /** With the shape tool, a finger at least this far from the drawing pen is the constraint finger, not a palm. */
         const val CONSTRAINT_MIN_CM = 5f
     }
@@ -82,6 +90,12 @@ class PalmRejector(
     @Volatile
     private var penLeftAt = Long.MIN_VALUE / 2
 
+    @Volatile
+    private var penSeenAt = Long.MIN_VALUE / 2
+
+    /** The pen is writing or hovering, or was moments ago: a large contact can be the writing hand. */
+    fun isPenAround(now: Long): Boolean = penDownAt >= 0 && now - penDownAt < MAX_STROKE_MS || now - penSeenAt < PEN_AROUND_MS
+
     /** Hover enter or move at screen position ([x], [y]). */
     fun onHover(
         now: Long,
@@ -90,6 +104,7 @@ class PalmRejector(
     ) {
         hovering = true
         lastHoverAt = now
+        penSeenAt = now
         hoverX = x
         hoverY = y
     }
@@ -97,15 +112,18 @@ class PalmRejector(
     fun onHoverExit(now: Long) {
         hovering = false
         penLeftAt = now
+        penSeenAt = now
     }
 
     fun onPenDown(now: Long) {
         penDownAt = now
+        penSeenAt = now
     }
 
     fun onPenUp(now: Long) {
         penDownAt = -1L
         penLeftAt = now
+        penSeenAt = now
     }
 
     /** The pen's stroke or hover was cut off without an end event (pane switch, ink gate): forget it. */
@@ -227,7 +245,9 @@ class PalmRejector(
             // A palm is large when it lands. A fingertip that flattens while it drags the page also grows, and must not
             // turn into a palm halfway through (the scroll stopped after a short distance and the rest of the touch was
             // dead): the size only counts while the touch is new, or for another contact that lands.
-            if (!palmSizedGesture && (starts || s.time - gestureDownAt <= SIZE_DECISION_MS)) palmSizedGesture = isPalmSized(s.majorsPx)
+            if (!palmSizedGesture && (starts || s.time - gestureDownAt <= SIZE_DECISION_MS) && isPenAround(s.time)) {
+                palmSizedGesture = isPalmSized(s.majorsPx)
+            }
             if (forceReject || palmSizedGesture || shouldReject(s.time, gestureDownX, gestureDownY)) {
                 rejecting = true
                 started = s.action != TouchAction.DOWN
