@@ -40,6 +40,28 @@ interactive HTML/EPUB pages, handouts with formulas and quizzes.
   idle. A hidden or idle pane must do no work (web pages are frozen).
 - Never toggle the Onyx pen driver or refresh the panel while a stroke is in progress.
 
+## Power: CPU, GPU, battery
+
+Battery life is a product requirement, not a nice-to-have. The device is an e-ink tablet that should last days.
+
+- Idle means zero: with nothing changing on screen there are no timers, no polling, no animation frames, no periodic
+  redraws, no wake locks. Use events and one-shot delayed callbacks that are removed when no longer needed.
+- Draw only what changed: invalidate the dirty rectangle, not the view. Render page content into cached tiles once and
+  reuse them when panning; never re-rasterise a tile whose content and zoom level did not change.
+- Coalesce: several changes in one frame cause one redraw and one panel refresh. Debounce work that follows scrolling,
+  zooming and typing (render after the gesture settles).
+- CPU: heavy work off the main thread, on a bounded pool (never more threads than cores), cancelled as soon as its
+  result is no longer needed. No busy waiting, no `sleep` loops. Prefer O(1) and O(log n) structures, and reuse buffers,
+  paints and paths instead of allocating in draw and input paths (garbage collection costs power too).
+- GPU: no continuously rendering surfaces. No hardware layers, blurs, shadows or alpha animations in the editor. A
+  `SurfaceView` or GL surface renders on demand only. Bitmaps are sized to what is shown, not to the source.
+- Web pages are the most expensive content: freeze JavaScript timers, animations and `requestAnimationFrame` when the
+  pane is hidden, when the window is stopped, while the pen writes and after a period without touch. Never keep a
+  hidden WebView running.
+- I/O: batch and debounce saves; no writes while nothing changed. No network unless the user asked for it.
+- A feature that needs a recurring wake-up, a foreground service or a wake lock needs the owner's agreement first.
+- When a change can affect power, say in the PR what runs when the app is idle after it.
+
 ## Input
 
 - The pen writes, fingers move the page. A wrongly rejected finger drag is worse than a wrongly accepted one when no
