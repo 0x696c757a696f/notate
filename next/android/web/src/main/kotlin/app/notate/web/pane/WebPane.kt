@@ -1270,6 +1270,8 @@ class WebPane(
         )
     }
 
+    override fun clearCurrentPage() = clearPage()
+
     private fun clearPage() {
         val page = current ?: return
         val items = editor.content(page.id)?.all()?.toList().orEmpty()

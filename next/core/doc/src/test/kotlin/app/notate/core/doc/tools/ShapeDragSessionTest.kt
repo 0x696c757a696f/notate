@@ -34,6 +34,15 @@ class ShapeDragSessionTest {
         return r to r.items().singleOrNull() as Shape?
     }
 
+    @Test fun fillOptionTintsTheShapeWithItsLineColour() = runTest {
+        val r = ToolRig(this)
+        val p = ToolPreset(ToolKind.SHAPE, color = 0xFF0000FF.toInt(), widthPt = 1f, shapeKind = ShapeKind.RECT, fillShapes = true)
+        val s = ShapeDragSession(p, r.ctx)
+        s.begin(ip(10f, 10f)); s.move(listOf(ip(60f, 50f))); s.end(ip(60f, 50f))
+        assertThat((r.items().single() as Shape).fill).isEqualTo(0x400000FF)
+        assertThat(drag(ShapeKind.RECT, 160f, 130f).second!!.fill).isNull()      // off by default
+    }
+
     @Test fun lineAndArrowUseBothEnds() = runTest {
         for (k in listOf(ShapeKind.LINE, ShapeKind.ARROW)) {
             val (r, s) = drag(k, 160f, 130f)

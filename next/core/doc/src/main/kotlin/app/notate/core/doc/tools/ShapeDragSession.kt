@@ -31,6 +31,8 @@ class ShapeDragSession(private val preset: ToolPreset, private val ctx: ToolCont
         preset.pen.takeIf { it != null && it != PenType.HIGHLIGHTER } ?: PenType.BALLPOINT,
         preset.color ?: 0xFF000000.toInt(), preset.widthPt ?: 1.134f,
     )
+    /** A quarter-strength tint of the line colour: what is under the shape stays readable (and on e-ink it is a light grey). */
+    private val fill: Int? = if (preset.fillShapes) (style.color and 0x00FFFFFF) or (FILL_ALPHA shl 24) else null
     private val snapper = if (preset.snapToGrid) GridSnapper(ctx.background) else null
     private val tick = GridSnapper.tickSpacing(ctx.background)
     private var started = false
@@ -124,10 +126,11 @@ class ShapeDragSession(private val preset: ToolPreset, private val ctx: ToolCont
             ShapeKind.TRIANGLE -> floatArrayOf(x0, y0, x1, y1, x0 - (x1 - x0), y1)
             ShapeKind.POLYLINE -> floatArrayOf(x0, y0, x1, y1)
         }
-        return Shape(id, order, style, kind, params, null, ItemBounds.shapeBounds(kind, params, style))
+        return Shape(id, order, style, kind, params, fill, ItemBounds.shapeBounds(kind, params, style))
     }
 
     private companion object {
+        const val FILL_ALPHA = 0x40
         const val MIN_DRAG_PT = 2f
         const val MIN_RADIUS = 0.5f
         const val ANGLE_STEP = 15.0

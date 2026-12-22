@@ -50,6 +50,9 @@ interface ToolbarActions {
     /** The Image button was tapped: pick a picture and place it on the page. */
     fun onInsertImage() {}
 
+    /** Eraser options, Clear page (already confirmed): remove everything written on the page in view. Undoable. */
+    fun onClearPage() {}
+
     /** The toolbar's picture changed (tool switch, selection): the window may refresh its area. */
     fun onToolbarChanged() {}
 }
@@ -309,7 +312,7 @@ class ToolbarView(
         last = state
         for (d in tools) d.button.isSelected = if (d === zoomDef) zoomOn else if (d.kind == null) guide != null else d.kind == state.active
         middle.removeAllViews()
-        val o = ToolbarOptions(context, middle, controller, popups, xdpi, gridAvailable)
+        val o = ToolbarOptions(context, middle, controller, popups, xdpi, gridAvailable) { actions.onClearPage() }
         when (state.active) {
             ToolKind.PEN -> o.penOptions(state, ToolKind.PEN)
             ToolKind.HIGHLIGHTER -> o.penOptions(state, ToolKind.HIGHLIGHTER)
@@ -339,6 +342,7 @@ internal class ToolbarOptions(
     private val popups: PopupHost,
     private val xdpi: Float,
     private val gridAvailable: Boolean = true,
+    private val onClearPage: () -> Unit = {},
 ) {
     private fun divider() {
         val v = row.orientation == LinearLayout.VERTICAL
@@ -413,6 +417,13 @@ internal class ToolbarOptions(
                 controller.update { it.copy(eraserAutoReturn = !it.eraserAutoReturn) }
             }.also { it.isSelected = s.eraserAutoReturn },
         )
+        divider()
+        // Two taps: the button only opens a one-line menu, so a slip of the finger cannot empty a page.
+        lateinit var clear: ToolButton
+        clear = ToolButton(context, R.drawable.ic_clear_page, context.getString(R.string.clear_page)).onClick {
+            MoreMenu(popups, clear, listOf(MenuEntry(context.getString(R.string.clear_page_confirm)) { onClearPage() })).show()
+        }
+        row.addView(clear)
     }
 
     fun shapeOptions(s: ToolState) {
@@ -454,6 +465,11 @@ internal class ToolbarOptions(
         ab.isSelected = axes
         row.addView(ab)
         divider()
+        row.addView(
+            ToolButton(context, R.drawable.ic_shape_fill, context.getString(R.string.shape_fill)).onClick {
+                controller.update { it.copy(shapeFill = !it.shapeFill) }
+            }.also { it.isSelected = s.shapeFill },
+        )
         row.addView(
             ToolButton(context, R.drawable.ic_grid_on, context.getString(R.string.snap_to_grid)).onClick {
                 controller.update { it.copy(snapToGrid = !it.snapToGrid) }

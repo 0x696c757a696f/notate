@@ -26,6 +26,8 @@ data class ToolState(
     val eraserAutoReturn: Boolean = false,
     /** The tool that was active before the eraser was picked. */
     val lastWriting: ToolKind = ToolKind.PEN,
+    /** Closed shapes are drawn filled. */
+    val shapeFill: Boolean = false,
     /** The highlighter draws straight lines. */
     val highlighterStraight: Boolean = false,
     val shapeKind: ShapeKind = ShapeKind.LINE, val snapToGrid: Boolean = false,
@@ -43,7 +45,9 @@ data class ToolState(
             ToolKind.ERASER, eraserMode = eraserMode, eraserRadiusDp = pick(eraserSizesDp, eraserSize) / 2f,
             eraseHighlighterOnly = eraseHighlighterOnly,
         )
-        ToolKind.SHAPE -> penPreset(ToolKind.SHAPE, pen).copy(shapeKind = shapeKind, snapToGrid = snapToGrid, polygonSides = polygonSides.coerceIn(3, 8))
+        ToolKind.SHAPE -> penPreset(ToolKind.SHAPE, pen).copy(
+            shapeKind = shapeKind, snapToGrid = snapToGrid, polygonSides = polygonSides.coerceIn(3, 8), fillShapes = shapeFill,
+        )
         ToolKind.LASSO -> ToolPreset(ToolKind.LASSO, lassoMode = lassoMode)
         ToolKind.TEXT -> ToolPreset(ToolKind.TEXT, color = textColor, widthPt = textSizePt, bold = textBold, align = textAlign)
         else -> ToolPreset(active)

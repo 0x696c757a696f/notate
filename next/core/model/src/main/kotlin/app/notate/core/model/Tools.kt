@@ -28,4 +28,6 @@ data class ToolPreset(
     val align: TextAlign = TextAlign.LEFT,
     /** HIGHLIGHTER: the stroke becomes a straight line from where the pen went down to where it was lifted. */
     val straight: Boolean = false,
+    /** SHAPE: closed shapes are filled with a light tint of the line colour. */
+    val fillShapes: Boolean = false,
 )

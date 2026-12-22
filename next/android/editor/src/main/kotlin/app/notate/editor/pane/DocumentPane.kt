@@ -87,6 +87,9 @@ interface DocumentPane : PaneTarget, InkSurface {
     /** The host's exclusion rectangles changed (floating button, popup): hand them to the pen driver again. */
     fun refreshExcludes() {}
 
+    /** Removes everything written or placed on the page in view, as one undoable edit. */
+    fun clearCurrentPage() {}
+
     /** Drops the selection, if any (tab switch, page grid). */
     fun clearSelection() {}
 }

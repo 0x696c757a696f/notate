@@ -174,4 +174,7 @@
     <string name="sel_link">Link…</string>
     <string name="highlighter_straight">Straight lines</string>
     <string name="eraser_auto_return">Back to the last tool after erasing</string>
+    <string name="clear_page">Clear page</string>
+    <string name="clear_page_confirm">Erase everything on this page</string>
+    <string name="shape_fill">Fill closed shapes</string>
 </resources>

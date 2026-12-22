@@ -1521,6 +1521,14 @@ class NotebookPane(
 
     override fun importImage(uri: android.net.Uri) = objects.importImage(uri)
 
+    override fun clearCurrentPage() {
+        val page = currentPage ?: return
+        val items = editor.content(page)?.all()?.toList().orEmpty()
+        if (items.isEmpty()) return
+        selection.clear()
+        editor.apply(app.notate.core.model.edit.Edit.Items(page, items, emptyList()))
+    }
+
     override fun hitsOwnUi(x: Float, y: Float): Boolean = objects.hitsEditor(x, y)
 
     /** Adds a link over [frame] of [page] (the selection's "Link…" action, R2-4). */
