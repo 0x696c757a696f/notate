@@ -117,6 +117,7 @@ class SqliteDocStore(
         var hasWeb = false
         for (b in backgrounds) when (b) {
             is Background.Pdf -> used.add(b.asset.value)
+            is Background.Flow -> used.add(b.asset.value)
             is Background.Web -> hasWeb = true
             else -> Unit
         }

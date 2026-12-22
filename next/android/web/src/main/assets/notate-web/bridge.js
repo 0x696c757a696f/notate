@@ -4,7 +4,8 @@
 //  2. finds the element that really scrolls the page and reports its scroll position and the content size, so ink follows
 //     documents whose body (not the window) scrolls,
 //  3. optionally turns animation and smooth scrolling off (reduce motion),
-//  4. pauses the page's running animations while the pane is frozen for writing (setFrozen).
+//  4. pauses the page's running animations and holds back its animation frames while the pane is frozen (setFrozen): for
+//     writing, and to save battery when the page is idle or hidden.
 // The element rule must stay in sync with ScrollCandidate.pick in :core:web.
 (function () {
   if (window.__notate) return;
@@ -31,7 +32,15 @@
       });
     }
   } catch (e) {}
-  function scanModules() { try { if (document.querySelector('script[type=module]')) flag(8); } catch (e) {} }
+  // Runs with every scroll report: looking through the whole document each time cost a few ms per frame on big pages, so
+  // look at most once a second and stop once a module was found.
+  var modulesAt = 0, modulesFound = false;
+  function scanModules() {
+    var now = Date.now();
+    if (modulesFound || now - modulesAt < 1000) return;
+    modulesAt = now;
+    try { if (document.querySelector('script[type=module]')) { modulesFound = true; flag(8); } } catch (e) {}
+  }
 
   function rootEl() { return document.scrollingElement || document.documentElement; }
 
@@ -86,8 +95,33 @@
     return !!e && e !== root && e.isConnected && overflows(e);
   }
 
+  // Animation frames. A page that draws itself in a requestAnimationFrame loop (canvas simulations, script-driven
+  // animation) keeps the CPU, the GPU and the e-ink panel busy for as long as it is open; pausing timers and CSS animations
+  // does not stop such a loop. While the pane is frozen the page's requests are held here and handed to the browser when
+  // it thaws, so the loop simply continues from where it stopped. Held requests get negative ids.
+  var nativeRaf = window.requestAnimationFrame, nativeCaf = window.cancelAnimationFrame;
+  var frozen = false, held = [], heldSeq = 0, released = {};
+  if (nativeRaf && nativeCaf) {
+    window.requestAnimationFrame = function (cb) {
+      if (!frozen) return nativeRaf.call(window, cb);
+      held.push({ id: --heldSeq, cb: cb });
+      return heldSeq;
+    };
+    window.cancelAnimationFrame = function (id) {
+      if (!(id < 0)) return nativeCaf.call(window, id);
+      held = held.filter(function (h) { return h.id !== id; });
+      if (released[id]) { nativeCaf.call(window, released[id]); delete released[id]; }
+    };
+  }
+  function releaseHeld() {
+    var q = held;
+    held = [];
+    released = {};
+    q.forEach(function (h) { released[h.id] = nativeRaf.call(window, h.cb); });
+  }
+
   var raf = 0;
-  function schedule() { if (!raf) raf = requestAnimationFrame(report); }
+  function schedule() { if (!raf) raf = nativeRaf.call(window, report); }
   function report() {
     raf = 0;
     if (!B) return;
@@ -100,8 +134,12 @@
     B.onScroll(inner ? e.scrollLeft : 0, inner ? e.scrollTop : 0, w, h);
   }
 
-  var repick = 0;
+  var repick = 0, lastActivity = 0;
   function onMutation() {
+    // Tell the pane the page is still building itself (math typesetting, lazy content), at most twice a second: it waits
+    // for the page to go quiet before freezing it.
+    var now = Date.now();
+    if (B && B.onActivity && now - lastActivity > 500) { lastActivity = now; B.onActivity(); }
     if (repick) return;
     // Script-driven pages mutate all the time; look for a new scroller only when the current one stopped being it.
     repick = setTimeout(function () { repick = 0; if (!stillValid(N.el)) N.el = pick(); schedule(); }, 400);
@@ -122,10 +160,13 @@
     (document.head || document.documentElement).appendChild(s);
   };
 
-  // Write mode freezes this page alone (the process-wide WebView timer pause needs every open web pane to agree): its
-  // running animations (CSS animations and transitions, element.animate) are paused, and only those are resumed later.
+  // Freezes this page alone (the process-wide WebView timer pause needs every open web pane to agree): its running
+  // animations (CSS animations and transitions, element.animate) are paused, and only those are resumed later; its
+  // animation frame requests are held (see above).
   var frozenAnims = null;
   N.setFrozen = function (on) {
+    on = !!on;
+    if (frozen !== on) { frozen = on; if (!on) releaseHeld(); }
     if (on) {
       if (frozenAnims || !document.getAnimations) return;
       frozenAnims = document.getAnimations().filter(function (a) { return a.playState === 'running'; });

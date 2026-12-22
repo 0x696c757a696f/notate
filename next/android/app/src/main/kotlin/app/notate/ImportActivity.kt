@@ -45,6 +45,10 @@ class ImportActivity : ComponentActivity() {
         if (uri == null) finish() else runImport { NotateApp.graph.webImporter.importTree(uri) }
     }
 
+    private val pickHandout = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) finish() else runHandoutImport(uri)
+    }
+
     private val pickPackage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) finish() else runPackageImport(uri)
     }
@@ -57,6 +61,8 @@ class ImportActivity : ComponentActivity() {
         when {
             intent.action == Intent.ACTION_VIEW && data != null && isNotateFile(data) -> runPackageImport(data)
             intent.getStringExtra(EXTRA_PICK) == PICK_PACKAGE -> pickPackage.launch(arrayOf("*/*"))
+            intent.getStringExtra(EXTRA_PICK) == PICK_HANDOUT -> pickHandout.launch(arrayOf("text/*", "application/octet-stream"))
+            intent.action == Intent.ACTION_VIEW && data != null && isMarkdown(data) -> runHandoutImport(data)
             shared != null -> runPdfImport(shared, open = true)
             intent.action == Intent.ACTION_VIEW && data != null && isPdf(data) -> runPdfImport(data, open = true)
             intent.getStringExtra(EXTRA_PICK) == PICK_PDF -> pickPdf.launch(arrayOf(PDF_MIME))
@@ -140,6 +146,31 @@ class ImportActivity : ComponentActivity() {
         }
     }
 
+    private fun isMarkdown(uri: Uri): Boolean =
+        uri.lastPathSegment?.let { it.endsWith(".md", ignoreCase = true) || it.endsWith(".markdown", ignoreCase = true) } == true
+
+    /** Imports a Markdown handout and opens it. */
+    private fun runHandoutImport(uri: Uri) {
+        scope.launch {
+            val id = try {
+                NotateApp.graph.handoutImporter.importUri(uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                NotateApp.graph.logger.e(TAG, "Handout import failed", e)
+                null
+            }
+            if (id != null) {
+                startActivity(Intent(this@ImportActivity, LibraryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                startActivity(EditorActivity.intent(this@ImportActivity, id))
+                finish()
+            } else {
+                failure = AlertDialog.Builder(this@ImportActivity).setMessage(R.string.import_failed)
+                    .setPositiveButton(R.string.import_ok) { _, _ -> finish() }.setOnCancelListener { finish() }.show()
+            }
+        }
+    }
+
     private fun isNotateFile(uri: Uri): Boolean = uri.lastPathSegment?.endsWith(".notate", ignoreCase = true) == true
 
     /** Imports a `.notate` package (R6-3): asks Replace / Keep both / Cancel when the notebook is already in the library. */
@@ -210,6 +241,7 @@ class ImportActivity : ComponentActivity() {
         private const val PICK_FOLDER = "folder"
         private const val PICK_PACKAGE = "package"
         private const val PICK_PDF = "pdf"
+        private const val PICK_HANDOUT = "handout"
         private const val PDF_MIME = "application/pdf"
         private const val PROGRESS_PAGES = 50
         private const val PROGRESS_DELAY_MS = 2000L
@@ -221,6 +253,9 @@ class ImportActivity : ComponentActivity() {
         fun pickPackageIntent(context: Context): Intent = Intent(context, ImportActivity::class.java).putExtra(EXTRA_PICK, PICK_PACKAGE)
         /** "＋ → Import PDF": system file picker, then import. */
         fun pickPdfIntent(context: Context): Intent = Intent(context, ImportActivity::class.java).putExtra(EXTRA_PICK, PICK_PDF)
+
+        /** "＋ → Import handout (Markdown)": system file picker, then import and open. */
+        fun pickHandoutIntent(context: Context): Intent = Intent(context, ImportActivity::class.java).putExtra(EXTRA_PICK, PICK_HANDOUT)
 
         /** "＋ → Import HTML folder": system folder picker, then import. */
         fun pickFolderIntent(context: Context): Intent = Intent(context, ImportActivity::class.java).putExtra(EXTRA_PICK, PICK_FOLDER)

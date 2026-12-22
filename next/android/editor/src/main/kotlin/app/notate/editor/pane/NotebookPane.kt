@@ -120,16 +120,30 @@ class NotebookPane(
 
     private val images = ImageCache(AssetFiles { handle.assetFile(it) }, onLoaded = { a -> main.post { onImageLoaded(a) } })
     private val cache = TileCache(TileCache.defaultMaxBytes((context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass))
-    private val rasterizer = TileRenderer(BackgroundRendererSet(), InkRenderer(GeometryCache(), images), pdf?.tiles)
+    /** Handout pages (text, formulas, questions) are drawn as the page background; taps on questions go to [tapFlow]. */
+    private val handout = app.notate.render.flow.FlowBackground(handle::assetFile, { editor.meta.value.flow })
+    private val rasterizer = TileRenderer(BackgroundRendererSet().also { it.registerFlow(handout) }, InkRenderer(GeometryCache(), images), pdf?.tiles)
+    // Pages by id. Looked up for every visible page and tile on every scroll frame; searching the page list each time was
+    // linear in the page count. Rebuilt only when the page list itself changed.
+    private var infoList: List<PageInfo>? = null
+    private var infoById: Map<PageId, PageInfo> = emptyMap()
+    private fun infoOf(page: PageId?): PageInfo? {
+        val list = editor.pages.value
+        if (list !== infoList) {
+            infoList = list
+            infoById = list.associateBy { it.id }
+        }
+        return infoById[page]
+    }
     private val tileSource = object : TileSource {
-        override fun pageInfo(page: PageId): PageInfo? = editor.pages.value.firstOrNull { it.id == page }
+        override fun pageInfo(page: PageId): PageInfo? = infoOf(page)
         override fun content(page: PageId): PageContent? = editor.content(page)
     }
     private val scheduler = TileScheduler(cache, rasterizer, tileSource, scope, deps.dispatchers.render, { onTileReady() })
 
     // The zoom writing window renders its own tiles (another zoom level) into the same cache, with its own scheduler.
     private val zoomScheduler = TileScheduler(cache, rasterizer, tileSource, scope, deps.dispatchers.render, { onTileReady() })
-    private val zoomView = ZoomWindowView(context, TileCompositor(cache, density) { p -> editor.pages.value.firstOrNull { it.id == p } }, live)
+    private val zoomView = ZoomWindowView(context, TileCompositor(cache, density) { p -> infoOf(p) }, live)
     private val whiteboardReason = context.getString(R.string.unavailable_whiteboard)
 
     // "Low-latency pen" off (Settings): no driver at all, the pen arrives as touch events; takes effect when the document is reopened.
@@ -255,7 +269,7 @@ class NotebookPane(
     private var overlayDeadline = 0L
 
     init {
-        canvasView.compositor = TileCompositor(cache, density) { p -> editor.pages.value.firstOrNull { it.id == p } }
+        canvasView.compositor = TileCompositor(cache, density) { p -> infoOf(p) }
         canvasView.live = live
         canvasView.zoom = zoomView
         live.projectionProvider = { zoomView.projection() }
@@ -309,7 +323,7 @@ class NotebookPane(
         val id = layout.pageIdAt(idx)
         if (id == gridPage) return
         gridPage = id
-        val bg = editor.pages.value.firstOrNull { it.id == id }?.background
+        val bg = infoOf(id)?.background
         host.onPageGrid(GridSnapper(bg).available)
     }
 
@@ -432,6 +446,11 @@ class NotebookPane(
         zoomView.zoomViewport()?.let { zoomScheduler.request(it, layout) }
     }
 
+    private var keptLayout: DocumentLayout? = null
+    private var keptLo = 0
+    private var keptHi = 0
+    private var sweptAt = 0L
+
     private fun ensureVisibleLoaded() {
         val n = layout.pageCount
         if (n == 0) return
@@ -442,7 +461,7 @@ class NotebookPane(
         val hi = (idx.max() + 1).coerceAtMost(n - 1)
         for (i in lo..hi) {
             val p = layout.pageIdAt(i)
-            val info = editor.pages.value.firstOrNull { it.id == p } ?: continue
+            val info = infoOf(p) ?: continue
             val unbounded = info.height == null
             if ((editor.content(p) != null && !unbounded) || !loadingPages.add(p)) continue
             val region = if (unbounded) layout.frameOf(p).let { f -> vis.offset(-f.l, -f.t).inset(-TileGeometry.TILE_PX.toFloat()) } else null
@@ -460,7 +479,18 @@ class NotebookPane(
                 }
             }
         }
-        for (i in 0 until n) if (i < lo - EVICT_DISTANCE || i > hi + EVICT_DISTANCE) editor.evict(layout.pageIdAt(i))
+        // Unload pages far from the view. While scrolling only the pages around the last view are looked at, not the whole
+        // document on every finger move; a full sweep still runs for a new layout and every few seconds, for pages that
+        // could not be unloaded earlier (unsaved) or were loaded for something else.
+        val now = SystemClock.uptimeMillis()
+        val full = layout !== keptLayout || now - sweptAt >= FULL_SWEEP_MS
+        if (full) sweptAt = now
+        val from = if (full) 0 else (keptLo - EVICT_DISTANCE).coerceAtLeast(0)
+        val to = if (full) n - 1 else (keptHi + EVICT_DISTANCE).coerceAtMost(n - 1)
+        for (i in from..to) if (i < lo - EVICT_DISTANCE || i > hi + EVICT_DISTANCE) editor.evict(layout.pageIdAt(i))
+        keptLayout = layout
+        keptLo = lo
+        keptHi = hi
     }
 
     private fun onTileReady() {
@@ -476,7 +506,7 @@ class NotebookPane(
         var total = 0
         var fresh = 0
         for (p in layout.visiblePages(vis)) {
-            val info = editor.pages.value.firstOrNull { it.id == p } ?: continue
+            val info = infoOf(p) ?: continue
             val f = layout.frameOf(p)
             val bounds = info.height?.let { Rect(0f, 0f, info.width, it) }
             for (k in TileGeometry.cover(p, level, vis.offset(-f.l, -f.t), bounds)) {
@@ -556,6 +586,7 @@ class NotebookPane(
                 }
                 if (objects.editingText) { objects.finishTextEdit(); return }
                 if (objects.onTap(x, y)) return
+                if (tapFlow(x, y)) return
                 if (selection.selection.value != null) selection.clear()
                 if (canvasView.addCardRect()?.contains(x, y) == true || canvasView.addButtonRect()?.contains(x, y) == true) addPageAtEnd()
             }
@@ -571,6 +602,20 @@ class NotebookPane(
                 Tap3Action.OFF -> Unit
             }
         }
+    }
+
+    /** A finger tap on a handout page: picking an option or pressing a question's button changes the stored answer. */
+    private fun tapFlow(x: Float, y: Float): Boolean {
+        val at = PaneCoords.toPage(viewport, layout, x, y) ?: return false
+        val info = infoOf(at.page) ?: return false
+        if (info.background !is app.notate.core.model.Background.Flow) return false
+        val meta = editor.meta.value
+        val tap = handout.layoutOf(info)?.onTap(at.x, at.y, meta.flow) ?: return false
+        val answers = (meta.flow?.answers ?: emptyMap()) + (tap.quizId to tap.answer)
+        editor.apply(app.notate.core.model.edit.Edit.SetMeta(meta, meta.copy(flow = app.notate.core.model.FlowState(answers))), undoable = false)
+        scheduler.invalidate(info.id, tap.dirty)
+        requestTiles()
+        return true
     }
 
     private fun beginFinger() {
@@ -733,7 +778,7 @@ class NotebookPane(
             null
         }
         val content = hit?.let { editor.content(it.page) }
-        val info = hit?.let { h -> editor.pages.value.firstOrNull { it.id == h.page } }
+        val info = hit?.let { h -> infoOf(h.page) }
         if (hit == null || content == null || info == null) {
             note("ignored: page=${hit?.page?.value} loaded=${content != null} xy=${x.toInt()},${y.toInt()} view=${vp.widthPx}x${vp.heightPx}")
             restoreEraser()
@@ -924,7 +969,7 @@ class NotebookPane(
 
     private fun overlayFresh(): Boolean {
         val page = overlayPage ?: return true
-        val info = editor.pages.value.firstOrNull { it.id == page } ?: return true
+        val info = infoOf(page) ?: return true
         val bounds = info.height?.let { Rect(0f, 0f, info.width, it) }
         val levels = listOfNotNull(Viewport.levelFor(viewport.scale), zoomView.zoomViewport()?.let { Viewport.levelFor(it.scale) })
         return levels.all { level -> TileGeometry.cover(page, level, overlayRect, bounds).all { cache.isFresh(it) } }
@@ -1234,7 +1279,7 @@ class NotebookPane(
     internal val zoomWindow: ZoomWindowView get() = zoomView
 
     override fun zoomUnavailableReason(): String? {
-        val info = currentPage?.let { p -> editor.pages.value.firstOrNull { it.id == p } }
+        val info = currentPage?.let { p -> infoOf(p) }
         return if (info != null && info.height == null) whiteboardReason else null
     }
 
@@ -1247,7 +1292,7 @@ class NotebookPane(
         if (zoomView.isOpen) return true
         if (Capability.ZOOM_WINDOW !in capabilities || viewport.widthPx == 0 || zoomView.writing.isEmpty) return false
         val page = currentPage ?: return false
-        val info = editor.pages.value.firstOrNull { it.id == page } ?: return false
+        val info = infoOf(page) ?: return false
         val height = info.height ?: return false
         val w = zoomView.writing
         val st = ZoomWindowState(page, Rect(0f, 0f, info.width, height), w.width() / viewport.scale, w.width() / w.height(), lineSpacingOf(info))
@@ -1300,7 +1345,7 @@ class NotebookPane(
     /** The page list changed: the zoom window follows its page (new paper, new size) or closes when the page is gone. */
     private fun refollowZoomPage() {
         val st = zoomView.state ?: return
-        val info = editor.pages.value.firstOrNull { it.id == st.page }
+        val info = infoOf(st.page)
         val height = info?.height
         if (info == null || height == null) {
             closeZoom()
@@ -1360,7 +1405,7 @@ class NotebookPane(
     private fun zoomTilesFresh(): Boolean {
         val st = zoomView.state ?: return true
         val zv = zoomView.zoomViewport() ?: return true
-        val info = editor.pages.value.firstOrNull { it.id == st.page } ?: return true
+        val info = infoOf(st.page) ?: return true
         val bounds = info.height?.let { Rect(0f, 0f, info.width, it) }
         return TileGeometry.cover(st.page, Viewport.levelFor(zv.scale), st.box, bounds).all { cache.isFresh(it) }
     }
@@ -1511,6 +1556,7 @@ class NotebookPane(
         const val LOG_FIRST = 5
         const val FIT_MARGIN_DP = 12f
         const val ZOOM_RENDER_DELAY_MS = 150L
+        const val FULL_SWEEP_MS = 3000L
         val REAPPLY_DRIVER_MS = longArrayOf(400L, 1500L)
         const val FINGER_SETTLE_MS = 700L
         const val POLL_MS = 50L

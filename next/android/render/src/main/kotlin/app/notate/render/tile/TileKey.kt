@@ -26,6 +26,20 @@ object TileGeometry {
         return Rect(key.col * s, key.row * s, (key.col + 1) * s, (key.row + 1) * s)
     }
 
+    /** Tiles per side of a block: sources that are slow per call (a PDF page) render a whole block of tiles in one go. */
+    const val BLOCK_TILES = 4
+
+    /**
+     * Every tile of the block that [key] belongs to (blocks are [BLOCK_TILES] × [BLOCK_TILES] tiles on a fixed grid), limited
+     * to tiles that intersect [bounds] (the page extent). Row-major order; contains [key] when it intersects [bounds].
+     */
+    fun blockOf(key: TileKey, bounds: Rect): List<TileKey> {
+        val c0 = Math.floorDiv(key.col, BLOCK_TILES) * BLOCK_TILES
+        val r0 = Math.floorDiv(key.row, BLOCK_TILES) * BLOCK_TILES
+        val s = sizePt(key.level)
+        return cover(key.page, key.level, Rect(c0 * s, r0 * s, (c0 + BLOCK_TILES) * s, (r0 + BLOCK_TILES) * s), bounds)
+    }
+
     /**
      * Tiles of [page] at [level] that intersect [region] (page coordinates), limited to [bounds] (page extent; null for
      * whiteboard pages). Row-major order.

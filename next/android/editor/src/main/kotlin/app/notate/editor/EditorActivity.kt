@@ -480,6 +480,7 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
 
     /** Paper renderer plus, for PDFs, the PDF page renderer, so thumbnails show the page content. */
     private fun thumbnailBackgrounds(h: DocumentHandle): BackgroundRendererSet = BackgroundRendererSet().also { set ->
+        set.registerFlow(app.notate.render.flow.FlowBackground(h::assetFile, { h.editor.meta.value.flow }))
         if (h.editor.meta.value.kind == DocKind.PDF) deps.pdfBackgrounds?.create(h::assetFile)?.let { set.registerPdf(it.renderer) }
     }
 
@@ -677,8 +678,14 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
         arbiter.block(app.notate.core.input.BlockReason.WINDOW_UNFOCUSED, !hasFocus)
     }
 
+    override fun onStart() {
+        super.onStart()
+        controller.setWindowShown(true)
+    }
+
     override fun onStop() {
         super.onStop()
+        controller.setWindowShown(false)
         controller.persistViews()
         deps.appScope.launch { deps.registry.flushAll() }
     }

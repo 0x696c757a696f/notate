@@ -18,12 +18,18 @@ interface BackgroundRenderer {
 class BackgroundRendererSet(private val paper: BackgroundRenderer = PaperRenderer()) {
     @Volatile private var pdf: BackgroundRenderer? = null
 
+    @Volatile private var flow: BackgroundRenderer? = null
+
     fun registerPdf(renderer: BackgroundRenderer) { pdf = renderer }
+
+    /** The renderer of handout pages ([Background.Flow]); white until one is registered. */
+    fun registerFlow(renderer: BackgroundRenderer) { flow = renderer }
 
     fun draw(canvas: Canvas, page: PageInfo, clipDoc: Rect) {
         when (page.background) {
             is Background.Paper -> paper.draw(canvas, page, clipDoc)
             is Background.Pdf -> pdf?.draw(canvas, page, clipDoc) ?: fillWhite(canvas, page, clipDoc)
+            is Background.Flow -> flow?.draw(canvas, page, clipDoc) ?: fillWhite(canvas, page, clipDoc)
             is Background.Web -> Unit
             Background.None -> fillWhite(canvas, page, clipDoc)
         }

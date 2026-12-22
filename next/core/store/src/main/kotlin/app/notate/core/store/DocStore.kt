@@ -12,7 +12,7 @@ import java.io.File
 /** Highest ids in use, so the editor's id allocator can continue after them. */
 data class MaxIds(val page: Long, val item: Long, val order: Map<PageId, Long>)
 
-enum class AssetKind(val code: Int) { IMAGE(0), PDF(1), WEB(2), AUDIO(3) }
+enum class AssetKind(val code: Int) { IMAGE(0), PDF(1), WEB(2), AUDIO(3), FLOW(4) }
 
 data class OutlineEntry(
     val id: Long, val parentId: Long?, val ord: Int, val title: String,

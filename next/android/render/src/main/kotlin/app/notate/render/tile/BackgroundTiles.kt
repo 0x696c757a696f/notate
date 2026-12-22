@@ -62,7 +62,8 @@ class BackgroundTileCache(val maxBytes: Long = DEFAULT_MAX_BYTES) {
     private fun size(b: Bitmap) = b.width.toLong() * b.height * 4
 
     companion object {
-        const val DEFAULT_MAX_BYTES = 32L * 1024 * 1024
+        /** 48 tiles: two screens of a page at fit-width, so scrolling back a little never rasterizes the PDF again. */
+        const val DEFAULT_MAX_BYTES = 48L * 1024 * 1024
     }
 }
 

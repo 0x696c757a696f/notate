@@ -18,6 +18,9 @@ class WebBridge(private val webView: WebView, private val listener: Listener) {
         fun onScrolled()
         fun onLayoutReported(widthCss: Float, fixed: Boolean)
         fun onHashChanged(hash: String)
+
+        /** Main thread. The page changed its DOM (it is still building itself); at most a few times a second. */
+        fun onPageActivity() {}
     }
 
     @Volatile var innerX = 0f
@@ -34,6 +37,7 @@ class WebBridge(private val webView: WebView, private val listener: Listener) {
     private val scrollPending = java.util.concurrent.atomic.AtomicBoolean(false)
     private val layoutPending = java.util.concurrent.atomic.AtomicBoolean(false)
     private val hashPending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val activityPending = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var layoutReport: Pair<Float, Boolean>? = null
     @Volatile private var hashReport: String? = null
 
@@ -70,6 +74,11 @@ class WebBridge(private val webView: WebView, private val listener: Listener) {
         }
 
         @JavascriptInterface
+        fun onActivity() {
+            if (activityPending.compareAndSet(false, true)) webView.post { activityPending.set(false); listener.onPageActivity() }
+        }
+
+        @JavascriptInterface
         fun onNavigate(hash: String?) {
             hashReport = (hash ?: "").take(512)
             if (hashPending.compareAndSet(false, true)) webView.post {
@@ -95,7 +104,7 @@ class WebBridge(private val webView: WebView, private val listener: Listener) {
         if (webView.settings.javaScriptEnabled) webView.evaluateJavascript("window.__notate&&__notate.setReduceMotion($on)", null)
     }
 
-    /** Pauses (or resumes) the page's running animations: the per-pane part of freezing a page while writing. */
+    /** Pauses (or resumes) the page's running animations and animation frames: the per-pane part of freezing a page. */
     fun setFrozen(on: Boolean) {
         if (webView.settings.javaScriptEnabled) webView.evaluateJavascript("window.__notate&&__notate.setFrozen($on)", null)
     }

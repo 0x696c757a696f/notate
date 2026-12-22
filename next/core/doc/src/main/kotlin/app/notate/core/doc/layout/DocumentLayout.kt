@@ -69,29 +69,76 @@ class DocumentLayout(
     /** Index of [page], or -1 when it is not part of the layout. */
     fun indexOf(page: PageId): Int = index[page] ?: -1
 
+    // Pages follow each other along one axis (down in CONTINUOUS, right in SINGLE) without overlapping, so the frames are
+    // sorted by their start and by their end on it: lookups are a binary search plus the few pages around the hit, not a
+    // walk over every page (these run for every finger move while scrolling; a long PDF has hundreds of pages).
+    private val vertical: Boolean get() = mode == PageLayoutMode.CONTINUOUS
+    private fun start(i: Int): Float = if (vertical) frames[i].t else frames[i].l
+    private fun end(i: Int): Float = if (vertical) frames[i].b else frames[i].r
+
+    /** Index of the first frame that ends at or after [v] on the main axis; [pageCount] when there is none. */
+    private fun firstEndingAt(v: Float): Int {
+        var lo = 0
+        var hi = frames.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (end(mid) < v) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+
     /** Page whose frame contains the point (gaps belong to no page). */
     fun pageAt(x: Float, y: Float): PageId? {
-        for (i in frames.indices) if (frames[i].contains(x, y)) return ids[i]
+        val v = if (vertical) y else x
+        var i = firstEndingAt(v)
+        while (i < frames.size && start(i) <= v) {
+            if (frames[i].contains(x, y)) return ids[i]
+            i++
+        }
         return null
     }
 
     /** Pages whose frame intersects [viewport], in page order. */
     fun visiblePages(viewport: Rect): List<PageId> {
         val out = ArrayList<PageId>()
-        for (i in frames.indices) if (frames[i].intersects(viewport)) out.add(ids[i])
+        val from = if (vertical) viewport.t else viewport.l
+        val to = if (vertical) viewport.b else viewport.r
+        var i = firstEndingAt(from)
+        while (i < frames.size && start(i) <= to) {
+            if (frames[i].intersects(viewport)) out.add(ids[i])
+            i++
+        }
         return out
     }
 
-    /** Index of the page whose frame center is nearest to ([x], [y]); -1 for an empty layout. */
+    /** Index of the page whose frame is nearest to ([x], [y]) (the first of equally near ones); -1 for an empty layout. */
     fun nearestIndex(x: Float, y: Float): Int {
+        if (frames.isEmpty()) return -1
+        val v = if (vertical) y else x
         var best = -1
         var bestD = Float.MAX_VALUE
-        for (i in frames.indices) {
+        fun consider(i: Int) {
             val f = frames[i]
             val dx = if (x < f.l) f.l - x else if (x > f.r) x - f.r else 0f
             val dy = if (y < f.t) f.t - y else if (y > f.b) y - f.b else 0f
             val d = dx * dx + dy * dy
-            if (d < bestD) { bestD = d; best = i }
+            if (d < bestD || (d == bestD && i < best)) { bestD = d; best = i }
+        }
+        // Walk outwards from the hit; a page whose distance along the main axis alone is already larger cannot win.
+        val hit = firstEndingAt(v).coerceAtMost(frames.size - 1)
+        var i = hit
+        while (i < frames.size) {
+            val gap = (start(i) - v).coerceAtLeast(0f)
+            if (gap * gap > bestD) break
+            consider(i)
+            i++
+        }
+        i = hit - 1
+        while (i >= 0) {
+            val gap = (v - end(i)).coerceAtLeast(0f)
+            if (gap * gap > bestD) break
+            consider(i)
+            i--
         }
         return best
     }
