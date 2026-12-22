@@ -7,7 +7,7 @@ import app.notate.core.model.ToolPreset
 /** Maps a toolbar preset to the session that handles the next pen gesture. */
 class ToolSessionFactory {
     fun create(tool: ToolPreset, ctx: ToolContext): ToolSession = when (tool.kind) {
-        ToolKind.PEN, ToolKind.HIGHLIGHTER -> PenSession(tool, ctx)
+        ToolKind.PEN, ToolKind.HIGHLIGHTER, ToolKind.TAPE -> PenSession(tool, ctx)
         ToolKind.ERASER -> when (tool.eraserMode ?: EraserMode.PARTIAL) {
             EraserMode.PARTIAL -> PartialEraserSession(tool, ctx)
             EraserMode.STROKE -> StrokeEraserSession(tool, ctx)

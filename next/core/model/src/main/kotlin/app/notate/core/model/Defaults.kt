@@ -10,6 +10,9 @@ object Defaults {
     const val DEFAULT_PEN_WIDTH_MM = 0.4f
     val HIGHLIGHTER_COLORS: List<Int> = listOf(0x80FFE14D.toInt(), 0x8077DD77.toInt(), 0x80A0A0A0.toInt())
     val HIGHLIGHTER_WIDTHS_MM: List<Float> = listOf(3f, 5f, 8f)
+    /** Cover tape: opaque mid grey (reads as a solid band on e-ink), as wide as a line of handwriting. */
+    const val TAPE_COLOR: Int = 0xFF9A9A9A.toInt()
+    const val TAPE_WIDTH_MM = 7f
     private const val DP_PER_MM = 160f / 25.4f
     /** Eraser diameters (2, 5, 10 mm of physical screen size) expressed in dp. */
     val ERASER_SIZES_DP: List<Float> = listOf(2f * DP_PER_MM, 5f * DP_PER_MM, 10f * DP_PER_MM)

@@ -127,6 +127,7 @@ fun SettingsScreen(settings: Settings, host: SettingsHost, onBack: () -> Unit) {
                         ToolbarTool.TEXT -> R.string.settings_show_text
                         ToolbarTool.IMAGE -> R.string.settings_show_image
                         ToolbarTool.INSERT_SPACE -> R.string.settings_show_insert_space
+                        ToolbarTool.TAPE -> R.string.settings_show_tape
                         ToolbarTool.RULER -> R.string.settings_show_ruler
                         ToolbarTool.ZOOM -> R.string.settings_show_zoom
                         ToolbarTool.HAND -> R.string.settings_show_hand

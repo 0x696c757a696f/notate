@@ -15,7 +15,10 @@ enum class Layer(val code: Int) {
 
 @Serializable
 enum class PenType(val code: Int) {
-    BALLPOINT(0), FOUNTAIN(1), FINELINER(2), PENCIL(3), HIGHLIGHTER(4), DASHED(5), DOTTED(6);
+    BALLPOINT(0), FOUNTAIN(1), FINELINER(2), PENCIL(3), HIGHLIGHTER(4), DASHED(5), DOTTED(6),
+
+    /** Cover tape: an opaque band over what should be recalled; a tap shows what is under it (GoodNotes, Notability). */
+    TAPE(7);
 
     companion object {
         fun fromCode(code: Int): PenType =

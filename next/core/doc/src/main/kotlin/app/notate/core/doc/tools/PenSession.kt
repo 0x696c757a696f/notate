@@ -33,7 +33,7 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
         if (preset.kind == ToolKind.HIGHLIGHTER) PenType.HIGHLIGHTER else preset.pen ?: PenType.BALLPOINT,
         preset.color ?: 0xFF000000.toInt(), preset.widthPt ?: 1.134f,
     )
-    private val straight = preset.straight && preset.kind == ToolKind.HIGHLIGHTER
+    private val straight = preset.straight && (preset.kind == ToolKind.HIGHLIGHTER || preset.kind == ToolKind.TAPE)
     private val pressureGain = preset.pressure / 0.7f
     private val sampler = StrokeSampler()
     private val dwell = DwellDetector()
@@ -205,7 +205,7 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
 
     /** Erases what the raw stroke scribbles out (pen only, not the highlighter); true when it did. */
     private fun scribbleErased(): Boolean {
-        if (!ctx.settings.scribbleErase || style.pen == PenType.HIGHLIGHTER) return false
+        if (!ctx.settings.scribbleErase || style.pen == PenType.HIGHLIGHTER || style.pen == PenType.TAPE) return false
         val content = editor.content(ctx.page) ?: return false
         val hit = ScribbleEraser.targets(raw.copyOf(2 * rawN), rawT.copyOf(rawN), content::query, preset, ctx.pxPerPt)
         if (hit.isEmpty()) return false

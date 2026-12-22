@@ -106,6 +106,7 @@ class PenSettingsPopup(
             PenType.DASHED -> R.string.pen_dashed
             PenType.DOTTED -> R.string.pen_dotted
             PenType.HIGHLIGHTER -> R.string.tool_highlighter
+            PenType.TAPE -> R.string.tool_tape
         },
     )
 

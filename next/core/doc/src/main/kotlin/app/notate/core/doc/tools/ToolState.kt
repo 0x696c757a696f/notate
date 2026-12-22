@@ -49,6 +49,9 @@ data class ToolState(
             shapeKind = shapeKind, snapToGrid = snapToGrid, polygonSides = polygonSides.coerceIn(3, 8), fillShapes = shapeFill,
         )
         ToolKind.LASSO -> ToolPreset(ToolKind.LASSO, lassoMode = lassoMode)
+        ToolKind.TAPE -> ToolPreset(
+            ToolKind.TAPE, pen = PenType.TAPE, color = Defaults.TAPE_COLOR, widthPt = Units.mm(Defaults.TAPE_WIDTH_MM), straight = true,
+        )
         ToolKind.TEXT -> ToolPreset(ToolKind.TEXT, color = textColor, widthPt = textSizePt, bold = textBold, align = textAlign)
         else -> ToolPreset(active)
     }

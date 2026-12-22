@@ -6,7 +6,7 @@ import app.notate.core.model.PenType
 object Outlines {
     fun forPen(type: PenType): OutlineGenerator = when (type) {
         PenType.BALLPOINT, PenType.FOUNTAIN, PenType.PENCIL -> VariableWidthOutline(type)
-        PenType.FINELINER, PenType.HIGHLIGHTER, PenType.DASHED -> PolylineGeometry(type)
+        PenType.FINELINER, PenType.HIGHLIGHTER, PenType.DASHED, PenType.TAPE -> PolylineGeometry(type)
         PenType.DOTTED -> DotsGeometry
     }
 }

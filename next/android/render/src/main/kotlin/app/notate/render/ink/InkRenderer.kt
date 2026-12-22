@@ -24,6 +24,13 @@ import app.notate.core.model.TextBox
  */
 class InkRenderer(private val geometry: GeometryCache, private val images: ImageCache? = null) {
 
+    /**
+     * Ids of the cover tapes the reader has tapped open: they are drawn as a faint band so that what is under them shows.
+     * Not stored with the document (tapes are closed again when it is reopened). Replace the set, never mutate it: tiles
+     * are drawn on other threads.
+     */
+    @Volatile var revealedTapes: Set<Long> = emptySet()
+
     fun draw(canvas: Canvas, item: Item, paint: PaintPool) {
         when (item) {
             is Stroke -> drawStroke(canvas, item, paint)
@@ -37,6 +44,11 @@ class InkRenderer(private val geometry: GeometryCache, private val images: Image
     private fun drawStroke(canvas: Canvas, s: Stroke, paints: PaintPool) {
         val g = geometry.pathFor(s)
         val pen = s.style.pen
+        if (pen == PenType.TAPE) {
+            val color = if (s.id.value in revealedTapes) (s.style.color and 0x00FFFFFF) or (TAPE_OPEN_ALPHA shl 24) else s.style.color or (0xFF shl 24)
+            for (part in g.strokes) canvas.drawPath(part.path, paints.stroke(color, part.width, Paint.Cap.BUTT, Paint.Join.ROUND))
+            return
+        }
         val highlighter = pen == PenType.HIGHLIGHTER
         g.fill?.let { canvas.drawPath(it, paints.fill(s.style.color, highlighter)) }
         for (part in g.strokes) {
@@ -124,5 +136,10 @@ class InkRenderer(private val geometry: GeometryCache, private val images: Image
         const val LINK_COLOR = 0xFF000000.toInt()
         /** 10 dp on the Boox (227 dpi) at 100 % zoom is about 4.5 pt of page. */
         const val LINK_ICON_PT = 5f
+    }
+
+    private companion object {
+        /** Opacity of a tape that was tapped open. */
+        const val TAPE_OPEN_ALPHA = 0x30
     }
 }

@@ -164,6 +164,7 @@
     <string name="settings_show_ruler">Ruler</string>
     <string name="settings_show_zoom">Zoom</string>
     <string name="settings_show_hand">Hand</string>
+    <string name="settings_show_tape">Cover tape</string>
     <string name="settings_toolbar_tools">Toolbar tools</string>
     <string name="settings_toolbar_tools_hint">Choose which tools show on the toolbar. Pen and Eraser always show.</string>
     <string name="settings_group_advanced">Advanced</string>

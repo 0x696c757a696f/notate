@@ -154,6 +154,7 @@ class ToolbarView(
         tool(ToolKind.PEN, Capability.PEN, R.drawable.ic_pen, R.string.tool_pen)
         tool(ToolKind.HIGHLIGHTER, Capability.HIGHLIGHTER, R.drawable.ic_border_color, R.string.tool_highlighter, ToolbarTool.HIGHLIGHTER)
         tool(ToolKind.ERASER, Capability.ERASER, R.drawable.ic_eraser, R.string.tool_eraser)
+        tool(ToolKind.TAPE, Capability.TAPE, R.drawable.ic_tape, R.string.tool_tape, ToolbarTool.TAPE)
         group()
         tool(ToolKind.SHAPE, Capability.SHAPES, R.drawable.ic_category, R.string.tool_shapes, ToolbarTool.SHAPE)
         tool(ToolKind.TEXT, Capability.TEXT, R.drawable.ic_text_fields, R.string.tool_text, ToolbarTool.TEXT)
