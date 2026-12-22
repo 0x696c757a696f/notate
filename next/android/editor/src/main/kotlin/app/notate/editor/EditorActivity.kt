@@ -670,6 +670,16 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
             app.notate.platform.log.SdkLogTail.lines()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Not on TRIM_MEMORY_UI_HIDDEN alone: re-rendering a page every time the app comes back costs more than the memory is worth.
+        val low = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        if (low && ::controller.isInitialized) controller.trimMemory()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         arbiter.block(app.notate.core.input.BlockReason.WINDOW_UNFOCUSED, !hasFocus)

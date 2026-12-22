@@ -30,6 +30,12 @@ interface DocumentPane : PaneTarget, InkSurface {
      */
     fun onShownChanged(shown: Boolean) {}
 
+    /**
+     * The system is short of memory. A pane that is not on screen gives up what it can rebuild (rendered tiles, decoded
+     * pictures); it renders again when it is shown. A pane on screen keeps what it shows.
+     */
+    fun trimMemory() {}
+
     /** Continuous scroll or single page. */
     val layoutMode: PageLayoutMode get() = PageLayoutMode.CONTINUOUS
 

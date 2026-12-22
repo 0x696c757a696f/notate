@@ -1558,6 +1558,26 @@ class NotebookPane(
         canvasView.invalidate()
     }
 
+    private var shown = true
+    private var trimmed = false
+
+    override fun onShownChanged(shown: Boolean) {
+        this.shown = shown
+        if (shown && trimmed) {
+            trimmed = false
+            requestTiles()
+        }
+    }
+
+    override fun trimMemory() {
+        if (shown || released || session != null) return
+        scheduler.cancelAll()
+        zoomScheduler.cancelAll()
+        cache.clear()
+        images.clear()
+        trimmed = true
+    }
+
     override fun release() {
         if (released) return
         objects.release()
