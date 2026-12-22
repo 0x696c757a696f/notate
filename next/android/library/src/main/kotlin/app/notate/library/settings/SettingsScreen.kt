@@ -85,7 +85,7 @@ interface SettingsHost {
     fun diagnosticLines(): List<String>
 }
 
-private enum class Page { MAIN, LICENSES, DIAGNOSTICS }
+private enum class Page { MAIN, TOOLBAR, LICENSES, DIAGNOSTICS }
 
 /** Open-source components shown on the licenses page: name to license. */
 internal val LICENSES = listOf(
@@ -107,12 +107,32 @@ fun SettingsScreen(settings: Settings, host: SettingsHost, onBack: () -> Unit) {
         TopBar(
             when (page) {
                 Page.MAIN -> stringResource(R.string.settings_title)
+                Page.TOOLBAR -> stringResource(R.string.settings_toolbar_tools)
                 Page.LICENSES -> stringResource(R.string.settings_licenses)
                 Page.DIAGNOSTICS -> stringResource(R.string.settings_ink_diagnostics)
             },
         ) { if (page == Page.MAIN) onBack() else page = Page.MAIN }
         when (page) {
-            Page.MAIN -> Main(settings, host, { page = Page.LICENSES }, { page = Page.DIAGNOSTICS })
+            Page.MAIN -> Main(settings, host, { page = Page.TOOLBAR }, { page = Page.LICENSES }, { page = Page.DIAGNOSTICS })
+            Page.TOOLBAR -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.settings_toolbar_tools_hint), fontSize = 14.sp, color = Color(0xFF5F5F5F),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                )
+                for ((tool, pref) in settings.toolbarShow) {
+                    Toggle(when (tool) {
+                        ToolbarTool.LASSO -> R.string.settings_show_lasso
+                        ToolbarTool.HIGHLIGHTER -> R.string.settings_show_highlighter
+                        ToolbarTool.SHAPE -> R.string.settings_show_shape
+                        ToolbarTool.TEXT -> R.string.settings_show_text
+                        ToolbarTool.IMAGE -> R.string.settings_show_image
+                        ToolbarTool.INSERT_SPACE -> R.string.settings_show_insert_space
+                        ToolbarTool.RULER -> R.string.settings_show_ruler
+                        ToolbarTool.ZOOM -> R.string.settings_show_zoom
+                        ToolbarTool.HAND -> R.string.settings_show_hand
+                    }, pref)
+                }
+            }
             Page.LICENSES -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
                 LICENSES.forEach { (name, license) -> Row2(name, license) }
             }
@@ -143,7 +163,7 @@ private fun TopBar(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Main(settings: Settings, host: SettingsHost, onLicenses: () -> Unit, onDiagnostics: () -> Unit) {
+private fun Main(settings: Settings, host: SettingsHost, onToolbar: () -> Unit, onLicenses: () -> Unit, onDiagnostics: () -> Unit) {
     var templateDialog by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Group(R.string.settings_group_writing)
@@ -170,8 +190,6 @@ private fun Main(settings: Settings, host: SettingsHost, onLicenses: () -> Unit,
             600 to stringResource(R.string.settings_ms, 600), 900 to stringResource(R.string.settings_ms, 900),
         ))
         Toggle(R.string.settings_scribble_erase, settings.scribbleErase, R.string.settings_scribble_erase_hint)
-        Toggle(R.string.settings_driver_ink, settings.driverInk, R.string.settings_driver_ink_hint)
-        Toggle(R.string.settings_web_pen_surface, settings.webPenSurface, R.string.settings_web_pen_surface_hint)
 
         Group(R.string.settings_group_display)
         Choice(R.string.settings_page_layout, settings.pageLayout, listOf(
@@ -187,19 +205,7 @@ private fun Main(settings: Settings, host: SettingsHost, onLicenses: () -> Unit,
         Choice(R.string.settings_toolbar_size, settings.toolbarSize, listOf(
             ToolbarSize.REGULAR to stringResource(R.string.settings_size_regular), ToolbarSize.LARGE to stringResource(R.string.settings_size_large),
         ), hint = R.string.settings_toolbar_size_hint)
-        for ((tool, pref) in settings.toolbarShow) {
-            Toggle(when (tool) {
-                ToolbarTool.LASSO -> R.string.settings_show_lasso
-                ToolbarTool.HIGHLIGHTER -> R.string.settings_show_highlighter
-                ToolbarTool.SHAPE -> R.string.settings_show_shape
-                ToolbarTool.TEXT -> R.string.settings_show_text
-                ToolbarTool.IMAGE -> R.string.settings_show_image
-                ToolbarTool.INSERT_SPACE -> R.string.settings_show_insert_space
-                ToolbarTool.RULER -> R.string.settings_show_ruler
-                ToolbarTool.ZOOM -> R.string.settings_show_zoom
-                ToolbarTool.HAND -> R.string.settings_show_hand
-            }, pref)
-        }
+        Row2(stringResource(R.string.settings_toolbar_tools), null, onClick = onToolbar)
 
         Group(R.string.settings_group_notebooks)
         val template by settings.defaultTemplate.collectAsStateWithLifecycle()
@@ -215,8 +221,10 @@ private fun Main(settings: Settings, host: SettingsHost, onLicenses: () -> Unit,
         Group(R.string.settings_group_backup)
         BackupRows(settings, host)
 
-        Group(R.string.settings_group_search)
-        Toggle(R.string.settings_ocr, settings.ocrEnabled, R.string.settings_ocr_hint)
+        // Troubleshooting switches: kept away from everyday settings.
+        Group(R.string.settings_group_advanced)
+        Toggle(R.string.settings_driver_ink, settings.driverInk, R.string.settings_driver_ink_hint)
+        Toggle(R.string.settings_web_pen_surface, settings.webPenSurface, R.string.settings_web_pen_surface_hint)
 
         Group(R.string.settings_group_about)
         Row2(stringResource(R.string.settings_version), host.versionName)
