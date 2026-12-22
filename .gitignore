@@ -10,7 +10,6 @@ reversenote
 *.apk
 .gemini
 GEMINI.md
-AGENTS.md
 .kotlin
 keystore.properties
 release.keystore
