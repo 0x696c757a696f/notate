@@ -26,6 +26,8 @@ data class DocumentMeta(
     val newPageTemplate: PageTemplate = PageTemplate.DEFAULT,
     val view: ViewState? = null,
     val web: WebDocSettings? = null,
+    /** Answers to the quiz blocks of a handout ([Background.Flow]); null for other documents. */
+    val flow: FlowState? = null,
 )
 
 /** Last viewport of a document. */
@@ -84,6 +86,13 @@ sealed interface Background {
 
     @Serializable @SerialName("web")
     data class Web(val href: String, val layoutWidthCss: Float, val layoutGen: Int) : Background
+
+    /**
+     * A handout page: the content blocks in [asset] (a [FlowDoc] as JSON), laid out to the page width and drawn by the app.
+     * The page's height is the laid-out height, fixed when the handout is imported.
+     */
+    @Serializable @SerialName("flow")
+    data class Flow(val asset: AssetId) : Background
 
     @Serializable @SerialName("none")
     data object None : Background
