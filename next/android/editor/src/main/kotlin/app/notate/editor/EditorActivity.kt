@@ -677,8 +677,14 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
         arbiter.block(app.notate.core.input.BlockReason.WINDOW_UNFOCUSED, !hasFocus)
     }
 
+    override fun onStart() {
+        super.onStart()
+        controller.setWindowShown(true)
+    }
+
     override fun onStop() {
         super.onStop()
+        controller.setWindowShown(false)
         controller.persistViews()
         deps.appScope.launch { deps.registry.flushAll() }
     }

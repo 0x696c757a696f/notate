@@ -24,6 +24,12 @@ interface DocumentPane : PaneTarget, InkSurface {
     fun restoreViewState(s: ViewState)
     fun release()
 
+    /**
+     * The pane left the screen ([shown] false: its tab went to the background or the window stopped) or came back. A pane
+     * that keeps something running (a web page) stops it while nobody can see it.
+     */
+    fun onShownChanged(shown: Boolean) {}
+
     /** Continuous scroll or single page. */
     val layoutMode: PageLayoutMode get() = PageLayoutMode.CONTINUOUS
 

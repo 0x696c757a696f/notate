@@ -176,6 +176,15 @@ class WorkspaceController(
         }
     }
 
+    private var windowShown = true
+
+    /** The window became visible or was stopped (another app, the bookshelf, the screen off): the panes on screen follow. */
+    fun setWindowShown(shown: Boolean) {
+        if (windowShown == shown) return
+        windowShown = shown
+        for (s in displayed) s.pane.onShownChanged(shown)
+    }
+
     /** Remembers where the reader is in every live pane (call when the window stops). */
     fun persistViews() {
         for (s in cache.values()) s.persistView()
@@ -255,6 +264,7 @@ class WorkspaceController(
         }
         for (s in pool) {                // panes that left the screen
             s.host.activate(false)
+            s.pane.onShownChanged(false)
             s.host.focused = false
             if (s.focusAnnounced != false) { s.focusAnnounced = false; s.pane.onFocusChanged(false) }
             s.persistView()
@@ -268,6 +278,7 @@ class WorkspaceController(
         for (s in displayed) {
             s.host.focused = s === focused
             s.host.activate(true)
+            s.pane.onShownChanged(windowShown)
         }
         if (left !== announcedLeft || right !== announcedRight || ws.split != announcedSplit) {
             announcedLeft = left

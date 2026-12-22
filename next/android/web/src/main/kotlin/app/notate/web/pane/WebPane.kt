@@ -199,6 +199,13 @@ class WebPane(
     private var findJob: Job? = null
     private val findRunnable = Runnable { runChapterSearch() }
     @Volatile private var exporting = false
+
+    // Freeze state that set-up code reads: declared before the init block.
+    private var busySince = 0L
+    /** Interact mode: the page stays live until this time (uptime); every touch and page load pushes it on. */
+    private var interactUntil = 0L
+    /** False while the pane is not on screen: its tab is in the background, or the window is stopped. */
+    private var shown = true
     private var exportJob: Job? = null
     private var pageLoaded: CompletableDeferred<Unit>? = null
     private var lastSaveAt = 0L
@@ -381,12 +388,15 @@ class WebPane(
             isHorizontalScrollBarEnabled = false
             setBackgroundColor(Color.WHITE)
             setOnScrollChangeListener { _, _, _, _, _ -> onContentMoved() }
-            // A finger on the page (tap an answer, scroll, play an animation) wakes it up; see [updateFreeze].
+            // A finger on the page (tap an answer, scroll, play an animation) wakes it up; see [updateFreeze]. In Interact
+            // mode the pen works the page too, and any touch keeps the page live for [INTERACT_IDLE_MS].
             setOnTouchListener { _, ev ->
-                if (ev.getToolType(0) == android.view.MotionEvent.TOOL_TYPE_FINGER) thaw(FINGER_THAW_MS)
+                if (interactive) interactUntil = SystemClock.uptimeMillis() + INTERACT_IDLE_MS
+                if (ev.getToolType(0) == android.view.MotionEvent.TOOL_TYPE_FINGER) thaw(FINGER_THAW_MS) else if (interactive) updateFreeze()
                 false
             }
         }
+        if (!shown) v.onPause()
         WebTimers.register(this, v)
         WebSandbox.configure(v.settings, docSettings)
     }
@@ -434,6 +444,7 @@ class WebPane(
         lockedWidthCss = bg.layoutWidthCss
         pendingRestoreY = restoreCssY
         pendingZoom = zoom
+        busySince = 0L      // a new page gets its own time to settle
         viewStateLocked = true
         bridge.reset()
         overlay.page = page.id
@@ -584,6 +595,10 @@ class WebPane(
         onContentMoved()
     }
 
+    override fun onPageActivity() {
+        if (!pageSettled) pageBusy()    // still building itself (typesetting, lazy content): push the freeze back
+    }
+
     override fun onLayoutReported(widthCss: Float, fixed: Boolean) {
         val page = current ?: return
         val bg = page.background as Background.Web
@@ -627,15 +642,34 @@ class WebPane(
     private var pageSettled = false
     private var paneFrozen = false
     private var thawUntil = 0L
-    private val settleRunnable = Runnable { pageSettled = true; updateFreeze() }
+    private val settleRunnable = Runnable { pageSettled = true; busySince = 0L; updateFreeze() }
     private val freezeCheck = Runnable { updateFreeze() }
 
     /** The page may change (loading, layout reports): wait for it to stay quiet before freezing again. */
     private fun pageBusy() {
+        val now = SystemClock.uptimeMillis()
+        if (pageSettled || busySince == 0L) busySince = now
         pageSettled = false
+        interactUntil = now + INTERACT_IDLE_MS
         main.removeCallbacks(settleRunnable)
-        main.postDelayed(settleRunnable, SETTLE_MS)
+        // Wait for SETTLE_MS of quiet, but not forever: a page that animates or polls without end is frozen after
+        // MAX_BUSY_MS anyway (that is what freezing is for). A page that typesets math for a few seconds is not frozen
+        // half-drawn, which looked like a hung page until a finger touched it.
+        val left = MAX_BUSY_MS - (now - busySince)
+        main.postDelayed(settleRunnable, SETTLE_MS.coerceAtMost(left.coerceAtLeast(0L)))
         updateFreeze()
+    }
+
+    /**
+     * The pane left the screen or came back. A page nobody can see is stopped completely (`WebView.onPause` plus the
+     * freeze): its scripts, timers and animations would only use the battery. Dropping the rendered tiles is fine here,
+     * unlike for the write-mode freeze: the page is drawn again anyway when it returns.
+     */
+    override fun onShownChanged(shown: Boolean) {
+        if (released || this.shown == shown) return
+        this.shown = shown
+        runCatching { if (shown) webView.onResume() else webView.onPause() }
+        if (shown) thaw(SETTLE_MS) else updateFreeze()
     }
 
     private fun thaw(forMs: Long) {
@@ -646,7 +680,11 @@ class WebPane(
     private fun updateFreeze() {
         if (released) return
         val now = SystemClock.uptimeMillis()
-        val frozen = !interactive && !exporting && pageSettled && current != null && now >= thawUntil
+        // Write mode: frozen once the page is quiet (the pen driver must not compete with page redraws). Interact mode: the
+        // page runs while it is used and is frozen after INTERACT_IDLE_MS without a touch, to save battery; the next touch
+        // wakes it. Off screen: always frozen.
+        val liveUntil = if (interactive) max(thawUntil, interactUntil) else thawUntil
+        val frozen = !exporting && (!shown || (pageSettled && current != null && now >= liveUntil))
         // Per pane: the page's own animations paused through the bridge, so a page freezes even while another web pane
         // (Interact mode, being touched) keeps the process-wide timers running. All panes frozen: WebTimers also pauses the
         // timers of every WebView (layout, parsing, JavaScript).
@@ -658,7 +696,7 @@ class WebPane(
         }
         WebTimers.want(this, frozen)
         main.removeCallbacks(freezeCheck)
-        if (!frozen && now < thawUntil) main.postDelayed(freezeCheck, thawUntil - now)
+        if (!frozen && now < liveUntil) main.postDelayed(freezeCheck, liveUntil - now)
     }
 
     /** Recomputes how page points map to the overlay and redraws the ink. */
@@ -1037,6 +1075,7 @@ class WebPane(
     }
 
     private fun updateMode() {
+        if (interactive) interactUntil = SystemClock.uptimeMillis() + INTERACT_IDLE_MS
         updateFreeze()
         val on = interactive
         host.arbiter.block(this, BlockReason.INTERACT_MODE, on)
@@ -1676,8 +1715,12 @@ class WebPane(
         const val RESTORE_FINAL_MS = 800L
         /** The page must stay quiet this long after loading before it is frozen for writing. */
         const val SETTLE_MS = 1500L
+        /** Longest a busy page is left running before it is frozen anyway. */
+        const val MAX_BUSY_MS = 15_000L
         /** A finger on the page keeps it live this long after the last touch. */
         const val FINGER_THAW_MS = 5000L
+        /** Interact mode: a page nobody touched for this long is frozen until the next touch (battery). */
+        const val INTERACT_IDLE_MS = 60_000L
         const val RELOAD_WIDTH_FRACTION = 0.05f
         const val FIND_DEBOUNCE_MS = 400L
         const val FIND_AFTER_LOAD_MS = 400L
