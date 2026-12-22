@@ -4,9 +4,9 @@ permissions:
   contents: read
 
 on:
+  # Branches are built by their pull request. Building every push as well ran each commit twice.
   push:
-    branches: [ "**" ]
-    tags-ignore: [ "**" ]
+    branches: [ "main" ]
     paths: &paths
       - 'next/**'
       - 'settings.gradle.kts'

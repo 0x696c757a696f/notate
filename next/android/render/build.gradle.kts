@@ -3,7 +3,13 @@ android {
     namespace = "app.notate.render"; compileSdk = 36
     defaultConfig { minSdk = 26 }
     kotlin { jvmToolchain(21) }
-    testOptions { unitTests { isIncludeAndroidResources = true; isReturnDefaultValues = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true; isReturnDefaultValues = true
+            // The render benchmarks (TilePatchTest) print their timings; show them in the build log.
+            all { it.testLogging.showStandardStreams = true }
+        }
+    }
 }
 dependencies {
     implementation("app.notate.core:geometry")
