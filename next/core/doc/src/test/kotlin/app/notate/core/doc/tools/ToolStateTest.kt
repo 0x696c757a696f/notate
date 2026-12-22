@@ -89,4 +89,17 @@ class ToolStateTest {
         ToolController(Settings(kv)).select(ToolKind.ZOOM_WINDOW)
         assertThat(ToolController(Settings(kv)).state.value.active).isEqualTo(ToolKind.PEN)
     }
+
+    @Test fun eraserHandsBackToTheToolBeforeItWhenAutoReturnIsOn() {
+        val c = ToolController(Settings(InMemoryKeyValueStore()))
+        c.select(ToolKind.HIGHLIGHTER)
+        c.select(ToolKind.ERASER)
+        assertThat(c.gestureEnded()).isFalse()                      // off by default: the eraser stays
+        c.update { it.copy(eraserAutoReturn = true) }
+        c.select(ToolKind.ERASER)                                   // picking the eraser again must not forget the highlighter
+        assertThat(c.gestureEnded()).isTrue()
+        assertThat(c.baseState().active).isEqualTo(ToolKind.HIGHLIGHTER)
+        c.temporaryEraser(true)                                     // the side button's eraser is not a tool change
+        assertThat(c.gestureEnded()).isFalse()
+    }
 }

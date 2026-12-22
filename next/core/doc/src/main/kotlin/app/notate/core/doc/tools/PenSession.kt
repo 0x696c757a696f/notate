@@ -33,6 +33,7 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
         if (preset.kind == ToolKind.HIGHLIGHTER) PenType.HIGHLIGHTER else preset.pen ?: PenType.BALLPOINT,
         preset.color ?: 0xFF000000.toInt(), preset.widthPt ?: 1.134f,
     )
+    private val straight = preset.straight && preset.kind == ToolKind.HIGHLIGHTER
     private val pressureGain = preset.pressure / 0.7f
     private val sampler = StrokeSampler()
     private val dwell = DwellDetector()
@@ -75,7 +76,7 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
     /** Checks the dwell timer; call when no pen movement arrives. */
     fun poll() {
         val hold = ctx.settings.holdShapeMs ?: return
-        if (!started || recognised != null || snap != null) return
+        if (!started || recognised != null || snap != null || straight) return
         if (dwell.isDwelling(ctx.clock.now(), hold)) tryRecognise()
     }
 
@@ -91,7 +92,7 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
         } else {
             feed(p)
             val g = snap
-            val pts = if (g != null) guided(g) else sampler.finish()
+            val pts = if (g != null) guided(g) else if (straight && rawN >= 2) straightLine() else sampler.finish()
             if (pts.size >= 1 && g == null && scribbleErased()) {
                 // A scribble-out: the covered items go in one undoable edit and the scribble itself is not kept.
             } else if (pts.size >= 1) {
@@ -135,7 +136,21 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
         dwell.onPoint(p.x, p.y, ctx.clock.now())
     }
 
-    private fun preview() = ctx.preview.show(Preview.LiveStroke(snap?.let { guided(it) } ?: sampler.points(), style))
+    private fun preview() =
+        ctx.preview.show(Preview.LiveStroke(snap?.let { guided(it) } ?: if (straight && rawN >= 2) straightLine() else sampler.points(), style))
+
+    /**
+     * Pen-down to the current position as one segment. Within [LEVEL_SLOPE] of horizontal or vertical it is made exactly so:
+     * a highlight over a line of text should not climb.
+     */
+    private fun straightLine(): StrokePoints {
+        val x0 = raw[0]; val y0 = raw[1]
+        var x1 = raw[2 * rawN - 2]; var y1 = raw[2 * rawN - 1]
+        if (kotlin.math.abs(y1 - y0) <= LEVEL_SLOPE * kotlin.math.abs(x1 - x0)) y1 = y0
+        else if (kotlin.math.abs(x1 - x0) <= LEVEL_SLOPE * kotlin.math.abs(y1 - y0)) x1 = x0
+        val pr = pressureSum / rawN
+        return StrokePoints(floatArrayOf(x0, y0, x1, y1), floatArrayOf(pr, pr), intArrayOf(0, lastT))
+    }
 
     private fun tryRecognise() {
         val rec = ShapeRecognizer.recognize(sampler.points().xy)
@@ -205,6 +220,9 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
 
     private companion object {
         const val MIN_DIST = 1f
+
+        /** Slope under which a straight highlight counts as level (about 6 degrees). */
+        const val LEVEL_SLOPE = 0.1f
         const val MIN_SCALE = 0.1f
         const val MAX_SCALE = 20f
     }

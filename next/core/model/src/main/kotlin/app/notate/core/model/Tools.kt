@@ -26,4 +26,6 @@ data class ToolPreset(
     /** TEXT tool: bold and alignment of new text boxes (colour and size are [color] / [widthPt]). */
     val bold: Boolean = false,
     val align: TextAlign = TextAlign.LEFT,
+    /** HIGHLIGHTER: the stroke becomes a straight line from where the pen went down to where it was lifted. */
+    val straight: Boolean = false,
 )

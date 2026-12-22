@@ -375,6 +375,14 @@ internal class ToolbarOptions(
             }, { WidthPopup(popups, v, controller, kind, xdpi).show() }, app.notate.editor.popup.WidthSteps.short(mm))
             row.addView(v)
         }
+        if (kind == ToolKind.HIGHLIGHTER) {
+            divider()
+            row.addView(
+                ToolButton(context, R.drawable.ic_horizontal_rule, context.getString(R.string.highlighter_straight)).onClick {
+                    controller.update { it.copy(highlighterStraight = !it.highlighterStraight) }
+                }.also { it.isSelected = s.highlighterStraight },
+            )
+        }
     }
 
     fun eraserOptions(s: ToolState) {
@@ -399,6 +407,11 @@ internal class ToolbarOptions(
             ToolButton(context, R.drawable.ic_layers, context.getString(R.string.eraser_highlighter_only)).onClick {
                 controller.update { it.copy(eraseHighlighterOnly = !it.eraseHighlighterOnly) }
             }.also { it.isSelected = s.eraseHighlighterOnly },
+        )
+        row.addView(
+            ToolButton(context, R.drawable.ic_keyboard_return, context.getString(R.string.eraser_auto_return)).onClick {
+                controller.update { it.copy(eraserAutoReturn = !it.eraserAutoReturn) }
+            }.also { it.isSelected = s.eraserAutoReturn },
         )
     }
 

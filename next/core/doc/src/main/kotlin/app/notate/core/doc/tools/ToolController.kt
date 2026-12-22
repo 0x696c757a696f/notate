@@ -28,7 +28,7 @@ class ToolController(private val settings: Settings) {
     val selections: SharedFlow<ToolKind> get() = _selections
 
     fun select(kind: ToolKind) {
-        update { it.copy(active = kind) }
+        update { it.copy(active = kind, lastWriting = if (kind == ToolKind.ERASER) it.lastWriting.takeIf { w -> it.active == ToolKind.ERASER } ?: it.active else it.lastWriting) }
         _selections.tryEmit(kind)
     }
 
@@ -36,6 +36,16 @@ class ToolController(private val settings: Settings) {
         base = transform(base)
         settings.toolStateJson.set(json.encodeToString(ToolState.serializer(), base))
         _state.value = effective()
+    }
+
+    /**
+     * A pen gesture ended. With [ToolState.eraserAutoReturn] the eraser hands back to the tool used before it, so one
+     * correction does not need two trips to the toolbar. The side-button eraser is not affected. Returns true if the tool changed.
+     */
+    fun gestureEnded(): Boolean {
+        if (tempTool != null || base.active != ToolKind.ERASER || !base.eraserAutoReturn) return false
+        select(base.lastWriting.takeIf { it != ToolKind.ERASER } ?: ToolKind.PEN)
+        return true
     }
 
     /** Pen side button: down switches to the eraser, up restores the previous tool. Not persisted. */

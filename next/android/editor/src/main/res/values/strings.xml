@@ -172,4 +172,6 @@
     <string name="menu_paste">Paste</string>
     <string name="sel_lock">Lock</string>
     <string name="sel_link">Link…</string>
+    <string name="highlighter_straight">Straight lines</string>
+    <string name="eraser_auto_return">Back to the last tool after erasing</string>
 </resources>

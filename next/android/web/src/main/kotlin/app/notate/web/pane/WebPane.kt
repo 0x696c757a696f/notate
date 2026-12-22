@@ -977,6 +977,7 @@ class WebPane(
         val viaDriver = sessionViaDriver
         if (!viaDriver) deps.epd.releaseFast(INK_OWNER)
         restoreEraser()
+        deps.toolController.gestureEnded()
         // The result is in the page content already and the overlay draws it: the live picture can go. A stroke the driver
         // inked is on the panel already; the overlay catches up with the post-writing refresh (no frame between strokes).
         if (live.driverDraws) {

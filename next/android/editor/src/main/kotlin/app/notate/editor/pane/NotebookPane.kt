@@ -897,6 +897,7 @@ class NotebookPane(
         if (!viaDriver) deps.epd.releaseFast(INK_OWNER)
         activeCtx?.constraint = false
         restoreEraser()
+        deps.toolController.gestureEnded()
         val page = strokePage
         val rect = strokeBounds
         if (rect != null) {
