@@ -51,6 +51,22 @@ class PenSessionTest {
         assertThat(st.points.xy.toList()).containsExactly(10f, 50f, 200f, 50f).inOrder()   // nearly level: made level
     }
 
+    @Test fun pollingIsWantedOnlyWhileAHeldShapeCanStillAppear() = runTest {
+        val r = ToolRig(this)
+        val hold = app.notate.core.doc.tools.ToolContext(r.editor, r.p1, null, 1f, r.preview, r.ctx.settings.copy(holdShapeMs = 600L), r.clock)
+        val s = PenSession(pen, hold)
+        assertThat(s.wantsPolling).isFalse()                       // not started
+        s.begin(ip(10f, 10f)); s.move(listOf(ip(40f, 10f, 10)))
+        assertThat(s.wantsPolling).isTrue()
+        s.end(ip(60f, 10f, 20))
+        assertThat(s.wantsPolling).isFalse()
+        val off = app.notate.core.doc.tools.ToolContext(r.editor, r.p1, null, 1f, r.preview, r.ctx.settings.copy(holdShapeMs = null), r.clock)
+        val t = PenSession(pen, off)
+        t.begin(ip(10f, 30f))
+        assertThat(t.wantsPolling).isFalse()                       // hold-to-shape off: nothing to wait for
+        t.cancel()
+    }
+
     @Test fun highlighterGoesToHighlightLayer() = runTest {
         val r = ToolRig(this)
         val s = PenSession(ToolPreset(ToolKind.HIGHLIGHTER, color = 0x80FFE14D.toInt(), widthPt = 8f), r.ctx)

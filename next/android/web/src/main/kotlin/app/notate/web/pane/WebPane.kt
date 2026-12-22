@@ -239,9 +239,9 @@ class WebPane(
     private var strokeBounds: android.graphics.Rect? = null
     private val pollRunnable = object : Runnable {
         override fun run() {
-            val s = session ?: return
-            (s as? PenSession)?.poll()
-            main.postDelayed(this, POLL_MS)
+            val s = session as? PenSession ?: return
+            s.poll()
+            if (s.wantsPolling) main.postDelayed(this, POLL_MS)
         }
     }
 
@@ -947,7 +947,7 @@ class WebPane(
         lastPoint = p
         s.begin(p)
         main.removeCallbacks(pollRunnable)
-        main.postDelayed(pollRunnable, POLL_MS)
+        if ((s as? PenSession)?.wantsPolling == true) main.postDelayed(pollRunnable, POLL_MS)
     }
 
     private fun movePen(points: List<InkPoint>, lastX: Float, lastY: Float, xs: List<Pair<Float, Float>>? = null) {
