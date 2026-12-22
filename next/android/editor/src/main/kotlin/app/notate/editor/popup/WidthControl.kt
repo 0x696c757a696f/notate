@@ -33,7 +33,7 @@ internal class WidthControl(
     private val slider = SliderView(
         context, lo, hi, value, onLive = { show(it); onLive(it) }, onCommit = { set(it) },
         power = if (highlighter) 1f else 2f, snap = { WidthSteps.snap(it, highlighter) },
-    )
+    ).apply { contentDescription = context.getString(R.string.pen_thickness) }
     private val chips = ArrayList<Pair<Float, TextView>>()
 
     init {

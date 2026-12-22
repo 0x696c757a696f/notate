@@ -76,7 +76,7 @@ class PenSettingsPopup(
         pressureBox.addView(labelRow(ctx, ctx.getString(R.string.pen_pressure), pLabel))
         pressureBox.addView(SliderView(ctx, 0f, 1f, slots.pressure, onLive = { pLabel.text = pressureText(it) }, onCommit = {
             ToolEdits.setPressure(controller, it)
-        }))
+        }).apply { contentDescription = ctx.getString(R.string.pen_pressure) })
         content.addView(pressureBox)
         pressureVisible()
 

@@ -127,8 +127,9 @@ Battery life is a product requirement, not a nice-to-have. The device is an e-in
 
 - Web content is untrusted: the WebView sandbox stays (no file access from pages, no universal access, JavaScript
   bridge methods validate their input and expose no file paths or document data beyond the page's own).
-- Scripts injected into pages must not be reachable or controllable by the page (accept messages only from the parent
-  frame, no page-visible secrets).
+- Scripts injected into pages give the page no new power: nothing they expose may read or change anything outside the
+  page itself, they hold no secrets, and they accept messages only from the parent frame. (A WebView has no isolated
+  world, so the page can see injected globals; design for that.)
 - Imported files (PDF, HTML, ZIP, Markdown, images) are untrusted: guard against path traversal, size and
   decompression bombs, and malformed input; never execute or load code from them.
 - No network access unless the user asked for it. No analytics. Never log document content or personal data.

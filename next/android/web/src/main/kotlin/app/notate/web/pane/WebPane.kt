@@ -1224,7 +1224,9 @@ class WebPane(
         col.addView(
             SliderView(context, 80f, 200f, web.textZoom.toFloat(), onLive = {
                 sizeLabel.text = context.getString(R.string.web_opt_text_size, snapZoom(it))
-            }, onCommit = { v -> updateWeb { it.copy(textZoom = snapZoom(v)) } }),
+            }, onCommit = { v -> updateWeb { it.copy(textZoom = snapZoom(v)) } }).apply {
+                contentDescription = context.getString(R.string.web_opt_text_size, web.textZoom)
+            },
             LinearLayout.LayoutParams(context.dp(280), ViewGroup.LayoutParams.WRAP_CONTENT),
         )
         col.addView(
