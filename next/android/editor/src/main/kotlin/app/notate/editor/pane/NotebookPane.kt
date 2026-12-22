@@ -299,8 +299,8 @@ class NotebookPane(
         }
         scope.launch {
             editor.changes.collect { c ->
-                scheduler.invalidate(c.page, c.dirty)
-                if (zoomView.isOpen) zoomScheduler.invalidate(c.page, c.dirty)
+                scheduler.invalidate(c.page, c.dirty, c.appended)
+                if (zoomView.isOpen) zoomScheduler.invalidate(c.page, c.dirty, c.appended)
                 canvasView.invalidate()
                 selection.refresh()     // undo / redo may have removed the selected items
             }

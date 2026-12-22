@@ -6,6 +6,7 @@ import app.notate.core.model.Stroke
 import app.notate.core.model.ToolKind
 import app.notate.core.model.ToolPreset
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -74,5 +75,22 @@ class PenSessionTest {
         val st = r.items().single() as Stroke
         assertThat(st.layer).isEqualTo(Layer.HIGHLIGHT)
         assertThat(st.style.pen).isEqualTo(PenType.HIGHLIGHTER)
+    }
+
+    @Test fun aNewStrokeIsReportedAsAppendedUnlessSomethingCoversIt() = runTest {
+        val r = ToolRig(this)
+        val seen = ArrayList<app.notate.core.doc.editor.ContentChange>()
+        val job = launch(kotlinx.coroutines.Dispatchers.Unconfined) { r.editor.changes.collect { seen.add(it) } }
+        fun draw(preset: ToolPreset, y: Float) = PenSession(preset, r.ctx).run { begin(ip(10f, y)); move(listOf(ip(60f, y, 10))); end(ip(90f, y, 20)) }
+        draw(pen, 50f)
+        assertThat(seen.last().appended!!.single()).isEqualTo(r.items().single())      // plain pen stroke: nothing above it
+        val hl = ToolPreset(ToolKind.HIGHLIGHTER, color = 0x80FFE14D.toInt(), widthPt = 8f)
+        draw(hl, 50f)
+        assertThat(seen.last().appended).isNull()                                      // highlighter goes under the ink it crosses
+        draw(hl, 300f)
+        assertThat(seen.last().appended).isNotNull()                                   // highlighter on empty paper
+        r.editor.undo()
+        assertThat(seen.last().appended).isNull()                                      // a removal is never an append
+        job.cancel()
     }
 }

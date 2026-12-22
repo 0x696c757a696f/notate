@@ -3,6 +3,10 @@ package app.notate.render.tile
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import app.notate.core.model.Item
 import app.notate.core.doc.content.PageContent
 import app.notate.core.doc.layout.Viewport
 import app.notate.core.model.PageInfo
@@ -16,6 +20,13 @@ import kotlinx.coroutines.ensureActive
 /** Rasterizes one tile; the seam [TileScheduler] is tested against. */
 interface TileRasterizer {
     suspend fun render(key: TileKey, page: PageInfo, content: PageContent, out: Bitmap)
+
+    /**
+     * Same result as [render] for a tile whose previous picture [base] lacks only [added] (new items that nothing covers,
+     * bottom to top): copies [base] and draws just those. The cost no longer depends on how much ink the tile holds.
+     */
+    suspend fun patch(key: TileKey, page: PageInfo, content: PageContent, base: Bitmap, added: List<Item>, out: Bitmap) =
+        render(key, page, content, out)
 }
 
 /** Renders tiles on the render thread. Not thread-safe: use from one thread only. */
@@ -25,6 +36,8 @@ class TileRenderer(
     private val tileBackgrounds: TileBackgrounds? = null,
 ) : TileRasterizer {
     private val drawer = PageDrawer(backgrounds, ink)
+    // SRC: every pixel of the old tile replaces the target, transparent ones included (web pages have transparent tiles).
+    private val copy = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
 
     /**
      * Clears [out] (white; transparent for Web pages), draws the background and the items intersecting the tile, clipped to
@@ -43,6 +56,16 @@ class TileRenderer(
         canvas.scale(s, s)
         canvas.translate(-rect.l, -rect.t)
         drawer.draw(canvas, page, content, rect, drawBackground = tb == null) { job?.ensureActive() }
+    }
+
+    override suspend fun patch(key: TileKey, page: PageInfo, content: PageContent, base: Bitmap, added: List<Item>, out: Bitmap) {
+        val rect = TileGeometry.rectOf(key)
+        val canvas = Canvas(out)
+        canvas.drawBitmap(base, 0f, 0f, copy)
+        val s = Viewport.scaleOf(key.level)
+        canvas.scale(s, s)
+        canvas.translate(-rect.l, -rect.t)
+        drawer.drawItems(canvas, page, added)
     }
 
     private suspend fun backgroundTile(tb: TileBackgrounds, key: TileKey, page: PageInfo): Bitmap {

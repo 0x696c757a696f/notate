@@ -8,7 +8,10 @@ import app.notate.core.geometry.Rect
 import app.notate.core.model.AssetId
 import app.notate.core.model.Clock
 import app.notate.core.model.DocumentMeta
+import app.notate.core.model.Item
 import app.notate.core.model.ItemId
+import app.notate.core.model.Shape
+import app.notate.core.model.Stroke
 import app.notate.core.model.PageId
 import app.notate.core.model.PageInfo
 import app.notate.core.model.edit.Edit
@@ -25,7 +28,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /** Tells renderers what changed; [dirty] null means the whole page (background, size, insert, delete). */
-data class ContentChange(val page: PageId, val dirty: Rect?, val rev: Long)
+/**
+ * [appended] is set when the change only added strokes or shapes and nothing else on the page is drawn over them: a
+ * renderer can paint just these over its existing picture of [dirty] instead of drawing the region again.
+ */
+data class ContentChange(val page: PageId, val dirty: Rect?, val rev: Long, val appended: List<Item>? = null)
 
 /**
  * The single owner of a document's in-memory state. **Main thread only** (every public member except [changes]/[meta]/[pages]
@@ -161,7 +168,12 @@ class DocumentEditor(
                 touch(edit.page)
                 touchedDuringLoad[edit.page]?.let { s -> (edit.removed + edit.added).forEach { s.add(it.id.value) } }
                 val dirty = (edit.removed + edit.added).fold(Rect.EMPTY) { acc, i -> acc.union(i.bounds) }
-                _changes.tryEmit(ContentChange(edit.page, dirty.takeIf { !it.isEmpty }, rev))
+                val next = contents.getValue(edit.page)
+                // New ink that nothing covers (the usual pen stroke): renderers add it to what they have instead of redrawing.
+                val appended = edit.added.takeIf {
+                    edit.removed.isEmpty() && it.all { a -> (a is Stroke || a is Shape) && c[a.id] == null } && next.isOnTop(it)
+                }
+                _changes.tryEmit(ContentChange(edit.page, dirty.takeIf { !it.isEmpty }, rev, appended))
             }
             is Edit.InsertPage -> {
                 ids.observePage(edit.page.id)

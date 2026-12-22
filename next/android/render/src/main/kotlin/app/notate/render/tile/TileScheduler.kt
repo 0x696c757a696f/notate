@@ -5,6 +5,7 @@ import app.notate.core.doc.content.PageContent
 import app.notate.core.doc.layout.DocumentLayout
 import app.notate.core.doc.layout.Viewport
 import app.notate.core.geometry.Rect
+import app.notate.core.model.Item
 import app.notate.core.model.PageId
 import app.notate.core.model.PageInfo
 import kotlinx.coroutines.CancellationException
@@ -49,6 +50,10 @@ class TileScheduler(
     // Concurrent maps: tests (and a misconfigured scope) can resume tile jobs on other threads than the one calling cancelAll.
     private val running = java.util.concurrent.ConcurrentHashMap<TileKey, Running>()
     private val failed: MutableSet<TileKey> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    // Stale tiles that lack nothing but these items (new ink that nothing covers): they are patched instead of redrawn.
+    // [Addition.base] is the picture the list applies to; if the cache holds another bitmap by then, the tile is redrawn.
+    private class Addition(val base: android.graphics.Bitmap, val items: ArrayList<Item> = ArrayList())
+    private val additions = HashMap<TileKey, Addition>()
     private var lastViewport: Viewport? = null
     private var lastLayout: DocumentLayout? = null
 
@@ -89,14 +94,33 @@ class TileScheduler(
     /**
      * Marks tiles of [page] intersecting [pageRect] (page coordinates; null = whole page) stale, cancels renders of them
      * and re-runs the last [request]. Call when `ContentChange` arrives or the page background changed.
+     *
+     * [appended] (`ContentChange.appended`): the change only put these items on top of everything else. A tile that was
+     * up to date is then patched (old picture plus the new items) instead of being drawn again from all its ink, so the
+     * cost of a pen stroke does not grow with how full the page is.
      */
-    fun invalidate(page: PageId, pageRect: Rect?) {
-        cache.invalidate(page, pageRect)
+    fun invalidate(page: PageId, pageRect: Rect?, appended: List<Item>? = null) {
+        val hit = { k: TileKey -> k.page == page && (pageRect == null || TileGeometry.rectOf(k).intersects(pageRect)) }
+        if (appended == null) {
+            additions.keys.removeAll(hit)
+            cache.invalidate(page, pageRect)
+        } else {
+            // Tiles already waiting for a patch get more to add; tiles that were fresh start a list; the rest redraw fully.
+            for ((k, a) in additions) if (hit(k)) addTo(a.items, k, appended)
+            for (k in cache.invalidate(page, pageRect)) {
+                additions[k] = Addition(cache.peek(k)!!.bitmap).also { addTo(it.items, k, appended) }
+            }
+        }
         failed.removeAll { it.page == page && (pageRect == null || TileGeometry.rectOf(it).intersects(pageRect)) }
         for (k in running.keys.filter { it.page == page && (pageRect == null || TileGeometry.rectOf(it).intersects(pageRect)) }) cancel(k)
         val vp = lastViewport
         val layout = lastLayout
         if (vp != null && layout != null) request(vp, layout) else pump()
+    }
+
+    private fun addTo(list: ArrayList<Item>, key: TileKey, items: List<Item>) {
+        val r = TileGeometry.rectOf(key)
+        for (i in items) if (i.bounds.intersects(r)) list.add(i)
     }
 
     /** Cancels everything (view detached). Cached tiles stay. */
@@ -130,11 +154,18 @@ class TileScheduler(
     private fun start(key: TileKey) {
         val info = source.pageInfo(key.page) ?: return
         val content = source.content(key.page) ?: return
+        // The old picture, when all it lacks is ink added on top of it. The list is copied: more may arrive while this runs.
+        val base = cache.peek(key)?.bitmap
+        val added = additions[key]?.takeIf { it.base === base }?.items?.toList()
+        if (added == null) additions.remove(key)
         val bitmap = cache.pool.obtain()
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val self = coroutineContext[Job]
             try {
-                withContext(renderDispatcher) { rasterizer.render(key, info, content, bitmap) }
+                withContext(renderDispatcher) {
+                    if (added != null && base != null) rasterizer.patch(key, info, content, base, added, bitmap)
+                    else rasterizer.render(key, info, content, bitmap)
+                }
             } catch (e: CancellationException) {
                 cache.pool.release(bitmap)
                 throw e
@@ -142,13 +173,18 @@ class TileScheduler(
                 Log.e(TAG, "Tile render failed for $key", e)
                 cache.pool.release(bitmap)
                 if (running[key]?.job === self) running.remove(key)
-                failed.add(key)
+                // A patch that failed (its old picture was evicted and recycled meanwhile) falls back to a full render.
+                if (added != null) additions.remove(key) else failed.add(key)
                 pump()
                 return@launch
             }
             if (running[key]?.job === self) running.remove(key)
             val current = source.content(key.page)
-            if (current != null && current.rev == content.rev && key in wantedKeys) {
+            // A patch counts only if the picture it copied is still the cached one: an evicted bitmap may have been reused.
+            val baseGone = added != null && cache.peek(key)?.bitmap !== base
+            if (baseGone) additions.remove(key)
+            if (current != null && current.rev == content.rev && key in wantedKeys && !baseGone) {
+                additions.remove(key)
                 cache.put(key, bitmap, content.rev)
                 onTileReady(key)
             } else {

@@ -3,6 +3,7 @@ package app.notate.render
 import android.graphics.Canvas
 import app.notate.core.doc.content.PageContent
 import app.notate.core.geometry.Rect
+import app.notate.core.model.Item
 import app.notate.core.model.PageInfo
 import app.notate.render.ink.InkRenderer
 import app.notate.render.ink.PaintPool
@@ -25,6 +26,14 @@ class PageDrawer(private val backgrounds: BackgroundRendererSet, private val ink
             if (++n % CHECK_EVERY == 0) checkpoint()
             ink.draw(canvas, item, paints)
         }
+        canvas.restore()
+    }
+
+    /** Draws only [items], in the order given, over whatever the canvas already shows (same matrix and page clip as [draw]). */
+    fun drawItems(canvas: Canvas, page: PageInfo, items: List<Item>) {
+        canvas.save()
+        page.height?.let { canvas.clipRect(0f, 0f, page.width, it) }
+        for (item in items) ink.draw(canvas, item, paints)
         canvas.restore()
     }
 
