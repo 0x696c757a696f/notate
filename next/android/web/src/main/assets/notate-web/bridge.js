@@ -32,7 +32,15 @@
       });
     }
   } catch (e) {}
-  function scanModules() { try { if (document.querySelector('script[type=module]')) flag(8); } catch (e) {} }
+  // Runs with every scroll report: looking through the whole document each time cost a few ms per frame on big pages, so
+  // look at most once a second and stop once a module was found.
+  var modulesAt = 0, modulesFound = false;
+  function scanModules() {
+    var now = Date.now();
+    if (modulesFound || now - modulesAt < 1000) return;
+    modulesAt = now;
+    try { if (document.querySelector('script[type=module]')) { modulesFound = true; flag(8); } } catch (e) {}
+  }
 
   function rootEl() { return document.scrollingElement || document.documentElement; }
 
