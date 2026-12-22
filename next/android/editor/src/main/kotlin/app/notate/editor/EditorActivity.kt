@@ -480,6 +480,7 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
 
     /** Paper renderer plus, for PDFs, the PDF page renderer, so thumbnails show the page content. */
     private fun thumbnailBackgrounds(h: DocumentHandle): BackgroundRendererSet = BackgroundRendererSet().also { set ->
+        set.registerFlow(app.notate.render.flow.FlowBackground(h::assetFile, { h.editor.meta.value.flow }))
         if (h.editor.meta.value.kind == DocKind.PDF) deps.pdfBackgrounds?.create(h::assetFile)?.let { set.registerPdf(it.renderer) }
     }
 

@@ -120,7 +120,9 @@ class NotebookPane(
 
     private val images = ImageCache(AssetFiles { handle.assetFile(it) }, onLoaded = { a -> main.post { onImageLoaded(a) } })
     private val cache = TileCache(TileCache.defaultMaxBytes((context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass))
-    private val rasterizer = TileRenderer(BackgroundRendererSet(), InkRenderer(GeometryCache(), images), pdf?.tiles)
+    /** Handout pages (text, formulas, questions) are drawn as the page background; taps on questions go to [tapFlow]. */
+    private val handout = app.notate.render.flow.FlowBackground(handle::assetFile, { editor.meta.value.flow })
+    private val rasterizer = TileRenderer(BackgroundRendererSet().also { it.registerFlow(handout) }, InkRenderer(GeometryCache(), images), pdf?.tiles)
     private val tileSource = object : TileSource {
         override fun pageInfo(page: PageId): PageInfo? = editor.pages.value.firstOrNull { it.id == page }
         override fun content(page: PageId): PageContent? = editor.content(page)
@@ -556,6 +558,7 @@ class NotebookPane(
                 }
                 if (objects.editingText) { objects.finishTextEdit(); return }
                 if (objects.onTap(x, y)) return
+                if (tapFlow(x, y)) return
                 if (selection.selection.value != null) selection.clear()
                 if (canvasView.addCardRect()?.contains(x, y) == true || canvasView.addButtonRect()?.contains(x, y) == true) addPageAtEnd()
             }
@@ -571,6 +574,20 @@ class NotebookPane(
                 Tap3Action.OFF -> Unit
             }
         }
+    }
+
+    /** A finger tap on a handout page: picking an option or pressing a question's button changes the stored answer. */
+    private fun tapFlow(x: Float, y: Float): Boolean {
+        val at = PaneCoords.toPage(viewport, layout, x, y) ?: return false
+        val info = editor.pages.value.firstOrNull { it.id == at.page } ?: return false
+        if (info.background !is app.notate.core.model.Background.Flow) return false
+        val meta = editor.meta.value
+        val tap = handout.layoutOf(info)?.onTap(at.x, at.y, meta.flow) ?: return false
+        val answers = (meta.flow?.answers ?: emptyMap()) + (tap.quizId to tap.answer)
+        editor.apply(app.notate.core.model.edit.Edit.SetMeta(meta, meta.copy(flow = app.notate.core.model.FlowState(answers))), undoable = false)
+        scheduler.invalidate(info.id, tap.dirty)
+        requestTiles()
+        return true
     }
 
     private fun beginFinger() {

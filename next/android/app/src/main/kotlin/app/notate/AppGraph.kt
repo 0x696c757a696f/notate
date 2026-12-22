@@ -102,6 +102,9 @@ class AppGraph(
         logger = logger,
     )
 
+    /** Imports Markdown handouts (text, formulas, questions) as notebooks with a handout page. */
+    val handoutImporter = HandoutImporter(app, paths.cacheDir, paths::docDir, docStoreFactory, { libraryStore }, clock, dispatchers.io, logger)
+
     /** PDF page backgrounds for every open PDF document; the PDF thread owns the renderers. */
     val pdfBackgrounds = PdfBackgrounds(dispatchers.pdf)
 
