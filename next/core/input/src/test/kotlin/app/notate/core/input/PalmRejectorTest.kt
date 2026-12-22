@@ -134,6 +134,30 @@ class PalmRejectorTest {
     }
 
     @Test
+    fun `a finger that flattens while it drags is not turned into a palm`() {
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L)))
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.MOVE, 10_100L)))
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.MOVE, 10_300L, major = 260f)))
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.MOVE, 11_000L, major = 400f)))
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.UP, 11_100L, major = 260f)))
+        assertFalse(rejector.palmSizedGesture)
+    }
+
+    @Test
+    fun `a contact that grows to palm size right after landing is still a palm`() {
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L)))
+        assertEquals(PalmRejector.Decision.CANCEL_ONGOING, rejector.onTouch(touch(TouchAction.MOVE, 10_080L, major = 260f)))
+        assertTrue(rejector.palmSizedGesture)
+    }
+
+    @Test
+    fun `a palm that lands beside a scrolling finger still cancels the scroll`() {
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L)))
+        assertEquals(PalmRejector.Decision.ACCEPT, rejector.onTouch(touch(TouchAction.MOVE, 10_500L)))
+        assertEquals(PalmRejector.Decision.CANCEL_ONGOING, rejector.onTouch(touch(TouchAction.POINTER_DOWN, 10_600L, major = 260f)))
+    }
+
+    @Test
     fun `a palm sized contact is rejected and flagged`() {
         assertEquals(PalmRejector.Decision.REJECT, rejector.onTouch(touch(TouchAction.DOWN, 10_000L, major = 260f)))
         assertTrue(rejector.palmSizedGesture)

@@ -54,6 +54,9 @@ class PalmRejector(
         /** The wrist zone ends this far from the pen tip. */
         const val WRIST_RADIUS_CM = 12f
 
+        /** A touch can only be judged a palm by its contact size this long after it landed. */
+        const val SIZE_DECISION_MS = 150L
+
         /** With the shape tool, a finger at least this far from the drawing pen is the constraint finger, not a palm. */
         const val CONSTRAINT_MIN_CM = 5f
     }
@@ -164,6 +167,7 @@ class PalmRejector(
     private var rejecting = false
     private var gestureDownX = 0f
     private var gestureDownY = 0f
+    private var gestureDownAt = 0L
 
     /** The current (or last) finger gesture had a palm-sized contact: it must not even tap. */
     var palmSizedGesture = false
@@ -215,11 +219,15 @@ class PalmRejector(
             palmSizedGesture = false
             gestureDownX = s.x
             gestureDownY = s.y
+            gestureDownAt = s.time
             observeFingerDown(s.majorsPx.firstOrNull() ?: 0f)
         }
         var started = false
         if (!rejecting && canReject) {
-            if (!palmSizedGesture) palmSizedGesture = isPalmSized(s.majorsPx)
+            // A palm is large when it lands. A fingertip that flattens while it drags the page also grows, and must not
+            // turn into a palm halfway through (the scroll stopped after a short distance and the rest of the touch was
+            // dead): the size only counts while the touch is new, or for another contact that lands.
+            if (!palmSizedGesture && (starts || s.time - gestureDownAt <= SIZE_DECISION_MS)) palmSizedGesture = isPalmSized(s.majorsPx)
             if (forceReject || palmSizedGesture || shouldReject(s.time, gestureDownX, gestureDownY)) {
                 rejecting = true
                 started = s.action != TouchAction.DOWN
