@@ -1,5 +1,6 @@
 package app.notate.editor.split
 
+import app.notate.editor.ui.Ink
 import android.content.Context
 import android.graphics.Color
 import android.text.TextUtils
@@ -50,7 +51,7 @@ class PaneFrame(context: Context, private val ownsBar: Boolean) : LinearLayout(c
         setBackgroundColor(Color.WHITE)
         bar.orientation = HORIZONTAL
         bar.gravity = Gravity.CENTER_VERTICAL
-        bar.setBackgroundColor(Color.WHITE)
+        bar.setBackgroundColor(Ink.WHITE)
         bar.addView(title, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         bar.addView(page, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         bar.addView(maximize, LayoutParams(dp(BUTTON_DP), dp(BAR_DP)))
@@ -87,7 +88,7 @@ class PaneFrame(context: Context, private val ownsBar: Boolean) : LinearLayout(c
 
     private fun applyState() {
         strip.visibility = if (split) VISIBLE else GONE
-        strip.setBackgroundColor(if (focused) Color.BLACK else Color.WHITE)
+        strip.setBackgroundColor(if (focused) Ink.ACCENT else Ink.WHITE)
         bar.visibility = if (split && !ownsBar) VISIBLE else GONE
         val ink = if (focused) Color.BLACK else GRAY
         title.setTextColor(ink)

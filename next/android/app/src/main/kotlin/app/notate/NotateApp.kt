@@ -43,6 +43,15 @@ class NotateApp : Application() {
                 if (event == Lifecycle.Event.ON_STOP) graph.appScope.launch { graph.registry.flushAll() }
             },
         )
+        // The skin, before any screen is built: Compose screens follow it live, the editor's views read it when they are made.
+        app.notate.editor.ui.Ink.skin = graph.settings.skin.value
+        app.notate.library.Skins.skin = graph.settings.skin.value
+        graph.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            graph.settings.skin.collect {
+                app.notate.editor.ui.Ink.skin = it
+                app.notate.library.Skins.skin = it
+            }
+        }
         graph.appScope.launch {
             combine(graph.settings.backupFreq, graph.settings.backupUri) { f, u -> f to (u != null) }
                 .collect { (freq, hasFolder) -> BackupWorker.schedule(this@NotateApp, freq, hasFolder) }

@@ -1,5 +1,6 @@
 package app.notate.web.pane
 
+import app.notate.editor.ui.Ink
 import android.content.Context
 import android.graphics.Color
 import android.text.TextUtils
@@ -38,7 +39,7 @@ class PaneBar(
 
     init {
         orientation = HORIZONTAL
-        setBackgroundColor(Color.WHITE)
+        setBackgroundColor(Ink.WHITE)
         gravity = Gravity.CENTER_VERTICAL
         addView(previous, params())
         addView(next, params())

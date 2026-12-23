@@ -1,5 +1,6 @@
 package app.notate.library.ui
 
+import app.notate.library.Skins
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,7 +30,7 @@ import androidx.compose.ui.window.PopupProperties
 fun MenuPopup(onDismiss: () -> Unit, offset: IntOffset = IntOffset.Zero, content: @Composable ColumnScope.() -> Unit) {
     Popup(alignment = Alignment.TopStart, offset = offset, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp).background(Color.White)
+            Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp).background(Skins.surface)
                 .border(BorderStroke(1.dp, Color.Black)).padding(vertical = 4.dp),
             content = content,
         )

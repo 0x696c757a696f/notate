@@ -1,5 +1,6 @@
 package app.notate
 
+import app.notate.library.Skins
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -161,7 +162,7 @@ class LegacyImportActivity : ComponentActivity() {
 
     @Composable
     private fun Centered(text: String) {
-        Column(Modifier.fillMaxSize().background(Color.White), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().background(Skins.surface), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, fontSize = 18.sp)
         }
     }
@@ -173,7 +174,7 @@ class LegacyImportActivity : ComponentActivity() {
         val selected: SnapshotStateMap<LegacyEntry, Boolean> = remember(found) { mutableStateMapOf<LegacyEntry, Boolean>().also { m -> selectable.forEach { m[it] = true } } }
         val count = selectable.count { selected[it] == true }
         val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-        Column(Modifier.fillMaxSize().background(Color.White)) {
+        Column(Modifier.fillMaxSize().background(Skins.surface)) {
             Text(stringResource(R.string.legacy_found_title, entries.size), fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(24.dp, 20.dp, 24.dp, 8.dp))
             Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DialogButton(stringResource(R.string.legacy_select_all), enabled = selectable.isNotEmpty()) { selectable.forEach { selected[it] = true } }

@@ -151,6 +151,14 @@
     <string name="settings_page_turns">%1$d page turns</string>
     <string name="settings_toolbar_pos">Toolbar position</string>
     <string name="settings_top">Top</string>
+    <string name="settings_skin">Skin</string>
+    <string name="settings_skin_hint">Changes the bookshelf, bars and menus. Pages and ink keep their colours. An open notebook shows the new skin when it is opened again.</string>
+    <string name="settings_skin_paper">Paper</string>
+    <string name="settings_skin_graphite">Graphite</string>
+    <string name="settings_skin_sepia">Sepia</string>
+    <string name="settings_skin_blueprint">Blueprint</string>
+    <string name="settings_skin_forest">Forest</string>
+    <string name="settings_skin_contrast">Contrast</string>
     <string name="settings_toolbar_size">Toolbar size</string>
     <string name="settings_toolbar_size_hint">Large makes the tool and action buttons bigger.</string>
     <string name="settings_size_regular">Regular</string>

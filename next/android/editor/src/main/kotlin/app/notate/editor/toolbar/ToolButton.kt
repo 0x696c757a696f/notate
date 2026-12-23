@@ -62,7 +62,7 @@ class ToolButton(context: Context, icon: Int, val label: String, size: Int = 48)
 
     /** The selected / pressed look: a rounded black tile [INSET_DP] inside the touch target. */
     private fun pill(): StateListDrawable {
-        fun tile() = InsetDrawable(GradientDrawable().apply { setColor(Ink.BLACK); cornerRadius = dp(RADIUS_DP).toFloat() }, dp(INSET_DP))
+        fun tile() = InsetDrawable(GradientDrawable().apply { setColor(Ink.ACCENT); cornerRadius = dp(Ink.radiusDp).toFloat() }, dp(INSET_DP))
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), tile())
             addState(intArrayOf(android.R.attr.state_selected), tile())
@@ -76,7 +76,7 @@ class ToolButton(context: Context, icon: Int, val label: String, size: Int = 48)
         } else {
             ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf(android.R.attr.state_pressed), intArrayOf()),
-                intArrayOf(Color.WHITE, Color.WHITE, Color.BLACK),
+                intArrayOf(Ink.ON_ACCENT, Ink.ON_ACCENT, Ink.BLACK),
             )
         }
     }
@@ -84,6 +84,5 @@ class ToolButton(context: Context, icon: Int, val label: String, size: Int = 48)
     companion object {
         const val ICON_DP = 28
         const val INSET_DP = 4
-        const val RADIUS_DP = 10
     }
 }

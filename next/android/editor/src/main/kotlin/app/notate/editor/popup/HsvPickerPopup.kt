@@ -24,7 +24,7 @@ internal class HueRingView(context: Context, hue: Float, private val onHue: (Flo
         set(value) { field = value; invalidate() }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val marker = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Ink.BLACK; strokeWidth = dp(3).toFloat() }
-    private val markerIn = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Ink.WHITE; strokeWidth = dp(1).toFloat() }
+    private val markerIn = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = android.graphics.Color.WHITE; strokeWidth = dp(1).toFloat() }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension(dp(200), dp(200))
 

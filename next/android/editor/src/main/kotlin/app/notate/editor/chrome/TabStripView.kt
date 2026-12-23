@@ -1,5 +1,6 @@
 package app.notate.editor.chrome
 
+import app.notate.editor.ui.Ink
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -52,7 +53,7 @@ class TabStripView(context: Context, private val callbacks: Callbacks) : LinearL
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), GradientDrawable().apply { setColor(Color.BLACK) })).also {
+        background = LayerDrawable(arrayOf(ColorDrawable(Ink.WHITE), GradientDrawable().apply { setColor(Ink.BLACK) })).also {
             it.setLayerInset(1, 0, dp(HEIGHT_DP - 1), 0, 0)
         }
         addView(small(R.drawable.ic_home, R.string.tab_home).onClick { callbacks.onHome() })
@@ -136,7 +137,7 @@ class TabStripView(context: Context, private val callbacks: Callbacks) : LinearL
         return tab
     }
 
-    private fun underline() = LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), GradientDrawable().apply { setColor(Color.BLACK) })).also {
+    private fun underline() = LayerDrawable(arrayOf(ColorDrawable(Ink.WHITE), GradientDrawable().apply { setColor(Ink.BLACK) })).also {
         it.setLayerInset(1, 0, dp(HEIGHT_DP - 4), 0, 0)      // 3 dp bar under the tab
     }
 

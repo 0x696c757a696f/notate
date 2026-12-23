@@ -49,7 +49,7 @@ class PageIndicator(context: Context, onClick: () -> Unit) : TextView(context) {
     }
 
     private fun capsule(stroke: Int) = GradientDrawable().apply {
-        setColor(Color.WHITE)
+        setColor(Ink.WHITE)
         setStroke(dp(2), stroke)
         cornerRadius = dp(20).toFloat()
     }

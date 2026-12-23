@@ -1,5 +1,6 @@
 package app.notate.editor.chrome
 
+import app.notate.editor.ui.Ink
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
@@ -73,7 +74,7 @@ class EditorChrome(
     var onFocusChanged: ((Boolean) -> Unit)? = null
 
     init {
-        setBackgroundColor(Color.WHITE)
+        setBackgroundColor(Ink.WHITE)
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(tabs, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(TabStripView.HEIGHT_DP)))

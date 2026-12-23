@@ -1,5 +1,6 @@
 package app.notate.web.find
 
+import app.notate.editor.ui.Ink
 import android.content.Context
 import android.graphics.Color
 import android.text.Editable
@@ -57,7 +58,7 @@ class WebFindBar(
 
     init {
         orientation = HORIZONTAL
-        setBackgroundColor(Color.WHITE)
+        setBackgroundColor(Ink.WHITE)
         gravity = Gravity.CENTER_VERTICAL
         addView(input, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(count)

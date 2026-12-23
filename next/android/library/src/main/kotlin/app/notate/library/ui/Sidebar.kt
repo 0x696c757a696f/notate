@@ -1,5 +1,6 @@
 package app.notate.library.ui
 
+import app.notate.library.Skins
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,7 +57,7 @@ fun Sidebar(
     var tagsOpen by remember { mutableStateOf(false) }
     val loc = state.location
     Column(
-        modifier.width(220.dp).fillMaxHeight().background(Color.White).border(width = 1.dp, color = Color(0xFF9E9E9E)).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        modifier.width(220.dp).fillMaxHeight().background(Skins.surface).border(width = 1.dp, color = Color(0xFF9E9E9E)).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
     ) {
         Item(Icons.Outlined.Home, stringResource(R.string.nav_all), loc == LibraryLocation.Folder(null)) { onOpen(LibraryLocation.Folder(null)) }
         Item(Icons.Outlined.History, stringResource(R.string.nav_recent), loc == LibraryLocation.Recent) { onOpen(LibraryLocation.Recent) }

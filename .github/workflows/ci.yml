@@ -97,6 +97,18 @@ jobs:
           "$aapt2" dump badging "$apk" | tee /tmp/badging.txt | head -n1
           grep -q "^package: name='com.alexdremov.notate'" /tmp/badging.txt \
             || { echo "::error::Unexpected package name"; exit 1; }
+      # What the artifact is and how to install it, shown on the run's page above the download.
+      - name: Explain the download
+        run: |
+          {
+            echo "### Debug APK · 调试版 APK"
+            echo
+            echo "The artifact **notate-debug-${{ github.run_number }}** below is a zip holding one \`.apk\`. Unzip it and open the apk on the tablet."
+            echo "It is signed with the shared debug key: it updates an earlier CI build in place, but it cannot be installed over a released Notate (different key). Kept for 14 days."
+            echo
+            echo "下方的 **notate-debug-${{ github.run_number }}** 是一个 zip，里面只有一个 \`.apk\`。解压后在平板上打开即可安装。"
+            echo "它用共享的调试密钥签名：可以覆盖之前的 CI 构建，但不能覆盖正式版 Notate（密钥不同）。保留 14 天。"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: notate-debug-${{ github.run_number }}

@@ -96,6 +96,19 @@ jobs:
         mv "$apk" ${{ steps.version.outputs.filename }}
         sha256sum ${{ steps.version.outputs.filename }} > ${{ steps.version.outputs.filename }}.sha256
 
+    # The release text: docs/releases/<tag>.md when it exists (English and Chinese, written by hand), then the note
+    # that explains which file to download and how to install it. GitHub's generated change list follows.
+    - name: Compose release notes
+      if: github.event_name == 'push'
+      run: |
+        notes="docs/releases/${GITHUB_REF_NAME}.md"
+        : > release-body.md
+        if [ -f "$notes" ]; then cat "$notes" >> release-body.md; fi
+        sed -e "s|@FILE@|${{ steps.version.outputs.filename }}|g" \
+            -e "s|@NAME@|${{ steps.version.outputs.name }}|g" \
+            -e "s|@CODE@|${{ steps.version.outputs.code }}|g" \
+            -e "s|@KEY@|${{ steps.keystore.outputs.key }}|g" docs/releases/_install.md >> release-body.md
+
     # ---------------------------------------------------------
     # PATH A: TAG PUSH -> Create GitHub Release
     # ---------------------------------------------------------
@@ -109,9 +122,7 @@ jobs:
         draft: false
         prerelease: ${{ steps.version.outputs.prerelease }}
         generate_release_notes: true
-        body: |
-          arm64-v8a APK, versionName `${{ steps.version.outputs.name }}`, versionCode `${{ steps.version.outputs.code }}`.
-          Signed with the **${{ steps.keystore.outputs.key }}** key.
+        body_path: release-body.md
 
     # ---------------------------------------------------------
     # PATH B: PULL REQUEST -> Upload Artifact & Comment
@@ -136,5 +147,5 @@ jobs:
             issue_number: context.issue.number,
             owner: context.repo.owner,
             repo: context.repo.repo,
-            body: `✅ **APK Build Successful!**\n\nAn admin triggered a release build for this PR. You can download the generated APK here: [Download APK](${process.env.ARTIFACT_URL})`
+            body: `**Release APK built for this pull request · 已为此 PR 构建正式版 APK**\n\n[Download · 下载](${process.env.ARTIFACT_URL}) (a zip holding one \`.apk\`; unzip, then open the apk on the tablet · 下载的是一个 zip，解压后在平板上打开里面的 apk)\n\nIt is signed with the release key, so it installs over a released Notate but not over a CI debug build. For testing only; it is deleted after 7 days. · 它用正式密钥签名，可以覆盖正式版 Notate，但不能覆盖 CI 调试版。仅供测试，7 天后删除。`
           })

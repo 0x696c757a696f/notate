@@ -71,6 +71,8 @@ class Settings(private val kv: KeyValueStore) {
     /** A pen stroke that scribbles out existing ink erases it. */
     val scribbleErase = boolPref("scribble_erase", true)
     val toolbarSize = enumPref("toolbar_size", ToolbarSize.REGULAR)
+    /** Look of the app's own surfaces; documents are not affected. */
+    val skin = enumPref("skin", Skin.PAPER)
 
     /** Whether each hidable tool shows on the toolbar (all do by default). */
     val toolbarShow: Map<ToolbarTool, Pref<Boolean>> = ToolbarTool.entries.associateWith { boolPref("toolbar_show_${it.id}", true) }
