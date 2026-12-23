@@ -48,7 +48,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Notate"
-include(":app")
 include(":ocr-runtime")
 
 // Notate Next (rewrite, see plans/rewrite): pure-JVM core as an included build + Android shells.

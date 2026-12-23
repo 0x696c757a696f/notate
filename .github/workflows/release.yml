@@ -6,7 +6,7 @@ name: Build & Release APK
 #
 # Signing: if the KEYSTORE_BASE64 / KEY_ALIAS / STORE_PASSWORD / KEY_PASSWORD
 # secrets are set, the APK is signed with that release key; otherwise it falls
-# back to the shared debug key committed in app/debug.keystore.
+# back to the shared debug key committed in next/android/app/debug.keystore.
 
 on:
   push:
@@ -88,11 +88,11 @@ jobs:
         fi
 
     - name: Build Release APK
-      run: ./gradlew assembleRelease -Pnotate.versionCode=${{ steps.version.outputs.code }} -Pnotate.versionName=${{ steps.version.outputs.name }}
+      run: ./gradlew :next:app:assembleRelease -Pnotate.versionCode=${{ steps.version.outputs.code }} -Pnotate.versionName=${{ steps.version.outputs.name }}
 
     - name: Rename APK
       run: |
-        apk=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+        apk=$(ls next/android/app/build/outputs/apk/release/*.apk | head -n1)
         mv "$apk" ${{ steps.version.outputs.filename }}
         sha256sum ${{ steps.version.outputs.filename }} > ${{ steps.version.outputs.filename }}.sha256
 

@@ -181,4 +181,23 @@ class LegacyImportFlowTest {
         assertThat(migrator.migrate(files)).isNull()
         assertThat(migrator.isDone()).isTrue()
     }
+
+    @Test fun `startup asks for the migration only while old data is waiting`() = runBlocking {
+        val files = tmp.newFolder("filesDir2")
+        File(files, "projects").mkdirs()
+        val migrator = LegacyLocalMigrator(importer, { library }, clock)
+        assertThat(migrator.isNeeded(files)).isTrue()
+        assertThat(migrator.isDone()).isFalse()                    // asking does not mark it done
+        migrator.migrate(files)
+        assertThat(migrator.isNeeded(files)).isFalse()             // second start: nothing to do
+    }
+
+    @Test fun `a fresh install is marked migrated without running anything`() = runBlocking {
+        val files = tmp.newFolder("filesDir3")
+        val migrator = LegacyLocalMigrator(importer, { library }, clock)
+        assertThat(migrator.isNeeded(files)).isFalse()
+        assertThat(migrator.isDone()).isTrue()
+        File(files, "projects").mkdirs()                           // folders that appear later are not the old app's
+        assertThat(migrator.isNeeded(files)).isFalse()
+    }
 }

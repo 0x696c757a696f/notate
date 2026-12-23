@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.notate.export.legacy.LegacyImportSession
 import app.notate.core.model.DocId
 import app.notate.editor.EditorActivity
 import app.notate.library.LibraryViewModel
@@ -42,6 +43,7 @@ class LibraryActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
             withContext(graph.dispatchers.io) { graph.libraryStore }
+            moveOldNotes()
             val vm = ViewModelProvider(this@LibraryActivity, LibraryViewModel.Factory(graph.libraryDeps()))[LibraryViewModel::class.java]
             setContent {
                 NotateTheme {
@@ -69,6 +71,21 @@ class LibraryActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * First start after this app replaced the old Notate: its notes and books are still in this app's storage in the old
+     * format. They are copied into the library in the foreground service (so it survives leaving the screen) and the
+     * progress is shown on top of the bookshelf. The old files are left where they are.
+     */
+    private suspend fun moveOldNotes() {
+        if (LegacyImportSession.job?.isActive == true) return
+        val needed = withContext(graph.dispatchers.io) { graph.legacyMigrator.isNeeded(filesDir) }
+        if (!needed) return
+        LegacyImportSession.migrateLocal = true
+        LegacyImportSession.running(0, 0, "")
+        startForegroundService(LegacyImportService.startIntent(this))
+        startActivity(LegacyImportActivity.intent(this))
     }
 
     /** After a crash: offers the reports once; they are filed under `crash/sent/` whatever the answer. */

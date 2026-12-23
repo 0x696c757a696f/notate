@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Notate Next</string>
+    <string name="app_name">Notate</string>
     <string name="import_progress">Importing book…</string>
     <string name="import_unsupported">This file isn\'t a supported book or web page.</string>
     <string name="import_too_large">This book is too large (over 1 GB).</string>
@@ -28,7 +28,8 @@
     <string name="crash_not_now">Not now</string>
     <string name="legacy_title">Import from old Notate</string>
     <string name="legacy_intro">Choose the folder where your old Notate notes are stored. Notebooks and books are copied; the originals are not changed.</string>
-    <string name="legacy_intro_books">Books and web pages will move over when Notate Next replaces Notate.</string>
+    <string name="legacy_intro_books">Books and web pages kept inside the old app were moved over when this version was first opened.</string>
+    <string name="legacy_moving_title">Moving your notes to the new format</string>
     <string name="legacy_choose_folder">Choose folder</string>
     <string name="legacy_cancel">Cancel</string>
     <string name="legacy_ok">OK</string>

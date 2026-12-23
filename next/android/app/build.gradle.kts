@@ -12,10 +12,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.alexdremov.notate.next"
+        // The id of the app this one replaced (R7-1): it installs over the old Notate and inherits its files.
+        applicationId = "com.alexdremov.notate"
         minSdk = 26
         targetSdk = 36
-        // CI passes -Pnotate.versionCode / -Pnotate.versionName (same scheme as the legacy app).
+        // CI passes -Pnotate.versionCode / -Pnotate.versionName (minutes since 2026-01-01, so it only grows).
         versionCode = providers.gradleProperty("notate.versionCode").orNull?.toInt() ?: 1
         versionName = providers.gradleProperty("notate.versionName").orNull ?: "1.0"
         ndk { abiFilters += "arm64-v8a" }
@@ -24,7 +25,7 @@ android {
     signingConfigs {
         // Shared debug key committed to the repo (not a secret) so CI and local APKs update in place.
         getByName("debug") {
-            storeFile = rootProject.file("app/debug.keystore")
+            storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
@@ -34,7 +35,8 @@ android {
             if (keystoreFile.exists()) {
                 val properties = Properties()
                 properties.load(FileInputStream(keystoreFile))
-                storeFile = file(properties["storeFile"] as String)
+                // Paths in keystore.properties are relative to `<repo>/app`, as they were for the app this one replaced.
+                storeFile = rootProject.file("app").resolve(properties["storeFile"] as String).normalize()
                 storePassword = properties["storePassword"] as String
                 keyAlias = properties["keyAlias"] as String
                 keyPassword = properties["keyPassword"] as String
