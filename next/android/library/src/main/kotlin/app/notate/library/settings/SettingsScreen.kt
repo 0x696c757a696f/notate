@@ -66,6 +66,8 @@ interface SettingsHost {
     /** Debug builds only: shows the Debug group. */
     val isDebugBuild: Boolean
     fun shareLogs()
+    /** Crash reports and logs as one file in the Download folder. */
+    fun saveLogs()
 
     /** Opens the flow that copies notes from the old Notate app into this library. */
     fun importFromOldNotate()
@@ -237,6 +239,7 @@ private fun Main(settings: Settings, host: SettingsHost, onToolbar: () -> Unit, 
         Group(R.string.settings_group_about)
         Row2(stringResource(R.string.settings_version), host.versionName)
         Row2(stringResource(R.string.settings_share_logs), null) { host.shareLogs() }
+        Row2(stringResource(R.string.settings_save_logs), null) { host.saveLogs() }
         Row2(stringResource(R.string.settings_licenses), null, onClick = onLicenses)
 
         if (host.isDebugBuild) {

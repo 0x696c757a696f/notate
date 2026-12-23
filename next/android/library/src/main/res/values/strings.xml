@@ -182,6 +182,7 @@
     <string name="settings_web_js">JavaScript for new books</string>
     <string name="settings_version">Version</string>
     <string name="settings_share_logs">Share logs</string>
+    <string name="settings_save_logs">Save logs to Download folder</string>
     <string name="settings_licenses">Open-source licenses</string>
     <string name="settings_debug_hud">Show debug HUD</string>
     <string name="settings_ink_diagnostics">Ink diagnostics</string>

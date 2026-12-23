@@ -48,5 +48,10 @@ class LogAndCrashTest {
         assertThat(text).contains("before the crash")
         assertThat(text).contains("isOnyx=false")
         assertThat(previousCalled).isTrue()
+        assertThat(CrashHandler.summary(reports.single())).contains("IllegalStateException: kaboom")
+        assertThat(CrashHandler.summary(reports.single())).contains("at app.notate.")
+        CrashHandler.markSent(paths, reports)
+        assertThat(CrashHandler.pendingCrashReports(paths)).isEmpty()
+        assertThat(CrashHandler.recentReports(paths)).hasSize(1)     // still there to be saved from Settings
     }
 }

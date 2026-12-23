@@ -23,8 +23,10 @@
     <string name="share_logs_subject">Penvulo logs</string>
     <string name="share_crash_subject">Penvulo crash report</string>
     <string name="crash_dialog_title">Penvulo closed unexpectedly</string>
-    <string name="crash_dialog_message">Penvulo closed unexpectedly. Share a report to help fix it?</string>
+    <string name="crash_dialog_message">Penvulo closed unexpectedly. Save a report to help fix it?</string>
     <string name="crash_share">Share</string>
+    <string name="crash_save">Save to Download</string>
+    <string name="report_saved">Saved: %1$s</string>
     <string name="crash_not_now">Not now</string>
     <string name="legacy_title">Import from Notate</string>
     <string name="legacy_intro">Choose the folder where your Notate notes are stored. Notebooks and books are copied; the originals are not changed.</string>

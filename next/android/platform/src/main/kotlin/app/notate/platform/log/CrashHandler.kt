@@ -61,6 +61,22 @@ object CrashHandler {
         return out
     }
 
+    /** The latest [max] reports, cleared by the user or not, oldest first. */
+    fun recentReports(paths: AppPaths, max: Int = 5): List<File> {
+        val sent = File(paths.crashDir, "sent").listFiles { f -> f.isFile && f.name.endsWith(".txt") }.orEmpty()
+        return (pendingCrashReports(paths) + sent).sortedBy { it.name }.takeLast(max)
+    }
+
+    /** The exception line of [report] and the first app frame under it: enough to find the bug from a photo of the screen. */
+    fun summary(report: File): String {
+        val lines = report.useLines { l -> l.take(200).toList() }
+        val start = lines.indexOfFirst { it.isBlank() } + 1
+        val trace = lines.drop(start).takeWhile { !it.startsWith("--- last") }
+        val cause = trace.lastOrNull { it.startsWith("Caused by:") } ?: trace.firstOrNull().orEmpty()
+        val at = trace.firstOrNull { it.trim().startsWith("at app.notate.") }?.trim().orEmpty()
+        return "$cause\n$at".trim().take(400)
+    }
+
     /** Crash reports not yet cleared by the user, oldest first. */
     fun pendingCrashReports(paths: AppPaths): List<File> =
         paths.crashDir.listFiles { f -> f.isFile && f.name.endsWith(".txt") }.orEmpty().sortedBy { it.name }

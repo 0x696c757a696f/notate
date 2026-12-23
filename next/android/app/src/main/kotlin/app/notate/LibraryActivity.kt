@@ -81,13 +81,20 @@ class LibraryActivity : ComponentActivity() {
             title = stringResource(R.string.crash_dialog_title), onDismiss = done,
             buttons = {
                 DialogButton(stringResource(R.string.crash_not_now), onClick = done)
-                DialogButton(stringResource(R.string.crash_share), filled = true) {
+                DialogButton(stringResource(R.string.crash_share)) {
                     val intent = ShareLogs.crashIntent(this, graph.paths, graph.logger, reports, getString(R.string.share_crash_subject))
                     done()
                     startActivity(intent)
                 }
+                DialogButton(stringResource(R.string.crash_save), filled = true) {
+                    done()
+                    saveReport(this)
+                }
             },
-        ) { Text(stringResource(R.string.crash_dialog_message), fontSize = 16.sp) }
+        ) {
+            val summary = remember(reports) { runCatching { CrashHandler.summary(reports.last()) }.getOrDefault("") }
+            Text(stringResource(R.string.crash_dialog_message) + "\n\n" + summary, fontSize = 16.sp)
+        }
     }
 
     override fun onResume() {

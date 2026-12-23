@@ -6,7 +6,9 @@ package app.notate.core.input
  * stroke written after the driver went deaf while still marked active.
  *
  * - No active driver, a stroke already inked from touch events, or the first stroke after a focus switch: touch events ink.
- * - A driver that has not delivered a stroke yet (or missed the last one) is not trusted: touch events ink at once.
+ * - A driver is trusted until it misses a stroke, from the first stroke on: software ink for the first stroke of every
+ *   notebook was a visible stall. A silent driver costs one stroke that shows up [holdMs] late, never a lost one.
+ * - A driver that missed the last stroke is not trusted: touch events ink at once.
  * - A trusted driver: a touch pen-down is held for [holdMs]. A driver begin in that window takes the stroke and the held
  *   events are dropped; otherwise the held events ink it (late but not lost) and the driver is no longer trusted until it
  *   delivers a stroke again.
@@ -20,8 +22,8 @@ class PenSourceGate(
     private val holdMs: Long = HOLD_MS,
     private val duplicateMs: Long = DUPLICATE_MS,
 ) {
-    /** The driver delivered the last stroke it was asked for. */
-    var trusted = false
+    /** The driver has not missed the last stroke it was asked for. */
+    var trusted = true
         private set
 
     /** Strokes the held touch events had to ink because the driver stayed silent (debug HUD). */
