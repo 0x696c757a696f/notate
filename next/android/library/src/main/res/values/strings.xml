@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_title">Notate Next</string>
+    <string name="library_title">Penvulo</string>
     <string name="library_empty">No notebooks yet</string>
     <string name="library_empty_folder">This folder is empty</string>
     <string name="library_empty_trash">Trash is empty</string>
@@ -42,7 +42,7 @@
     <string name="menu_move">Move to…</string>
     <string name="menu_tags">Tags…</string>
     <string name="menu_duplicate">Duplicate</string>
-    <string name="menu_export_notate">Export as Notate file…</string>
+    <string name="menu_export_notate">Export as .notate file…</string>
     <string name="menu_export_pdf_png">Export as PDF or PNG…</string>
     <string name="menu_pin">Pin</string>
     <string name="menu_unpin">Unpin</string>
@@ -116,7 +116,7 @@
     <string name="settings_group_notebooks">Notebooks</string>
     <string name="settings_group_books">Books</string>
     <string name="settings_group_import">Import</string>
-    <string name="settings_import_old">Import from old Notate…</string>
+    <string name="settings_import_old">Import from Notate…</string>
     <string name="settings_group_about">About</string>
     <string name="settings_group_debug">Debug</string>
     <string name="settings_finger">Finger on page</string>
@@ -151,6 +151,14 @@
     <string name="settings_page_turns">%1$d page turns</string>
     <string name="settings_toolbar_pos">Toolbar position</string>
     <string name="settings_top">Top</string>
+    <string name="settings_skin">Skin</string>
+    <string name="settings_skin_hint">Changes the bookshelf, bars and menus. Pages and ink keep their colours. An open notebook shows the new skin when it is opened again.</string>
+    <string name="settings_skin_paper">Paper</string>
+    <string name="settings_skin_graphite">Graphite</string>
+    <string name="settings_skin_sepia">Sepia</string>
+    <string name="settings_skin_blueprint">Blueprint</string>
+    <string name="settings_skin_forest">Forest</string>
+    <string name="settings_skin_contrast">Contrast</string>
     <string name="settings_toolbar_size">Toolbar size</string>
     <string name="settings_toolbar_size_hint">Large makes the tool and action buttons bigger.</string>
     <string name="settings_size_regular">Regular</string>

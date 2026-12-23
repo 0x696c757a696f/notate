@@ -1,5 +1,6 @@
 package app.notate.library.ui
 
+import app.notate.library.Skins
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -66,7 +67,7 @@ fun LibraryScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(Skins.surface)) {
         LibraryTopBar(
             state = state,
             onSidebar = { sidebar = !sidebar },
@@ -104,7 +105,7 @@ private fun TrashBanner(canEmpty: Boolean, onEmpty: () -> Unit) {
 
 @Composable
 private fun FailedBanner(onDismiss: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(Skins.accent).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.library_failed), color = Color.White, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.dialog_ok), color = Color.White, modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp))
     }

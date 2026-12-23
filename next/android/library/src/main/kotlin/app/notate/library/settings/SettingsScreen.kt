@@ -1,5 +1,6 @@
 package app.notate.library.settings
 
+import app.notate.library.Skins
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +49,7 @@ import app.notate.core.doc.settings.Settings
 import app.notate.core.doc.settings.Tap2Action
 import app.notate.core.doc.settings.Tap3Action
 import app.notate.core.doc.settings.ToolbarPos
+import app.notate.core.doc.settings.Skin
 import app.notate.core.doc.settings.ToolbarSize
 import app.notate.core.doc.settings.ToolbarTool
 import app.notate.core.model.PageLayoutMode
@@ -103,7 +105,7 @@ internal val LICENSES = listOf(
 fun SettingsScreen(settings: Settings, host: SettingsHost, onBack: () -> Unit) {
     var page by remember { mutableStateOf(Page.MAIN) }
     BackHandler { if (page == Page.MAIN) onBack() else page = Page.MAIN }
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(Skins.surface)) {
         TopBar(
             when (page) {
                 Page.MAIN -> stringResource(R.string.settings_title)
@@ -200,6 +202,11 @@ private fun Main(settings: Settings, host: SettingsHost, onToolbar: () -> Unit, 
             0 to stringResource(R.string.settings_off), 5 to stringResource(R.string.settings_page_turns, 5),
             10 to stringResource(R.string.settings_page_turns, 10), 20 to stringResource(R.string.settings_page_turns, 20),
         ))
+        Choice(R.string.settings_skin, settings.skin, listOf(
+            Skin.PAPER to stringResource(R.string.settings_skin_paper), Skin.GRAPHITE to stringResource(R.string.settings_skin_graphite),
+            Skin.SEPIA to stringResource(R.string.settings_skin_sepia), Skin.BLUEPRINT to stringResource(R.string.settings_skin_blueprint),
+            Skin.FOREST to stringResource(R.string.settings_skin_forest), Skin.CONTRAST to stringResource(R.string.settings_skin_contrast),
+        ), hint = R.string.settings_skin_hint)
         Choice(R.string.settings_toolbar_pos, settings.toolbarPos, listOf(
             ToolbarPos.TOP to stringResource(R.string.settings_top), ToolbarPos.LEFT to stringResource(R.string.settings_left),
         ), hint = R.string.settings_toolbar_hint)

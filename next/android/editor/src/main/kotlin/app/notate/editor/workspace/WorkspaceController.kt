@@ -185,6 +185,11 @@ class WorkspaceController(
         for (s in displayed) s.pane.onShownChanged(shown)
     }
 
+    /** The system is short of memory: every pane that is not on screen (hidden tabs, or all of them while the window is stopped) lets go of its caches. */
+    fun trimMemory() {
+        for (s in displayed + cache.values()) s.pane.trimMemory()
+    }
+
     /** Remembers where the reader is in every live pane (call when the window stops). */
     fun persistViews() {
         for (s in cache.values()) s.persistView()

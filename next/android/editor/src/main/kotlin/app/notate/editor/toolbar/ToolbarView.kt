@@ -218,7 +218,7 @@ class ToolbarView(
                 if (v) { topMargin = dp(4); bottomMargin = dp(4) } else { leftMargin = dp(6); rightMargin = dp(6) }
             }
         }
-        background = LayerDrawable(arrayOf(ColorDrawable(Color.WHITE), GradientDrawable().apply { setColor(Color.BLACK) })).also {
+        background = LayerDrawable(arrayOf(ColorDrawable(Ink.WHITE), GradientDrawable().apply { setColor(Ink.BLACK) })).also {
             if (v) it.setLayerInset(1, dp(size.verticalBarDp - 1), 0, 0, 0) else it.setLayerInset(1, 0, dp(size.barDp + OPTIONS_DP - 1), 0, 0)
         }
         if (v) {

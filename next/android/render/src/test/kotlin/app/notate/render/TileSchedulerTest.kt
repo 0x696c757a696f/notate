@@ -59,6 +59,10 @@ class TileSchedulerTest {
             }
             finished.add(key)
         }
+        val patched = ArrayList<Pair<TileKey, List<Long>>>()
+        override suspend fun patch(key: TileKey, page: PageInfo, content: PageContent, base: Bitmap, added: List<app.notate.core.model.Item>, out: Bitmap) {
+            patched.add(key to added.map { it.id.value })
+        }
         fun open(key: TileKey) = gates[key]?.complete(Unit)
         fun openAll() { gateAll = false; gates.values.forEach { it.complete(Unit) } }
     }
@@ -176,5 +180,65 @@ class TileSchedulerTest {
         assertThat(e.fake.started.count { it == bad }).isEqualTo(1)
         assertThat(e.cache.peek(bad)).isNull()
         assertThat(e.cache.size).isEqualTo(5)
+    }
+
+    private fun ink(id: Long, x: Float, y: Float): app.notate.core.model.Stroke {
+        val style = app.notate.core.model.InkStyle(app.notate.core.model.PenType.BALLPOINT, 0xFF000000.toInt(), 1f)
+        val pts = app.notate.core.model.StrokePoints(floatArrayOf(x, y, x + 10f, y + 10f), null, null)
+        return app.notate.core.model.Stroke(app.notate.core.model.ItemId(id), id, style, pts, app.notate.core.model.ItemBounds.strokeBounds(pts, style))
+    }
+
+    @Test fun inkAddedOnTopPatchesFreshTilesInsteadOfRedrawingThem() {
+        val e = env()
+        e.sched.request(viewport(), layout)
+        e.scope.advanceUntilIdle()
+        val before = e.fake.started.size
+        val s = ink(1, 20f, 20f)                                   // inside tile (0,0) of page 1 only
+        e.source.revs[PageId(1)] = 2L
+        e.sched.invalidate(PageId(1), s.bounds, listOf(s))
+        e.scope.advanceUntilIdle()
+        assertThat(e.fake.started.size).isEqualTo(before)          // no full render
+        assertThat(e.fake.patched).containsExactly(key(1, 0, 0) to listOf(1L))
+        assertThat(e.cache.isFresh(key(1, 0, 0))).isTrue()
+        assertThat(e.cache.peek(key(1, 0, 0))!!.rev).isEqualTo(2L)
+    }
+
+    @Test fun strokesThatArriveBeforeThePatchRanAreAllInIt() {
+        val e = env(maxInFlight = 1)
+        e.sched.request(viewport(), layout)
+        e.scope.advanceUntilIdle()
+        val a = ink(1, 20f, 20f); val b = ink(2, 60f, 60f)
+        e.source.revs[PageId(1)] = 2L
+        e.sched.invalidate(PageId(1), a.bounds, listOf(a))
+        e.source.revs[PageId(1)] = 3L
+        e.sched.invalidate(PageId(1), b.bounds, listOf(b))         // before the first patch got to run
+        e.scope.advanceUntilIdle()
+        assertThat(e.fake.patched.last()).isEqualTo(key(1, 0, 0) to listOf(1L, 2L))
+        assertThat(e.cache.peek(key(1, 0, 0))!!.rev).isEqualTo(3L)
+    }
+
+    @Test fun anyOtherChangeToAPatchedTileRedrawsItFully() {
+        val e = env()
+        e.sched.request(viewport(), layout)
+        e.scope.advanceUntilIdle()
+        val before = e.fake.started.count { it == key(1, 0, 0) }
+        val s = ink(1, 20f, 20f)
+        e.source.revs[PageId(1)] = 2L
+        e.sched.invalidate(PageId(1), s.bounds, listOf(s))         // waiting for a patch
+        e.source.revs[PageId(1)] = 3L
+        e.sched.invalidate(PageId(1), s.bounds)                    // then erased: the old picture is no longer a base
+        e.scope.advanceUntilIdle()
+        assertThat(e.fake.patched).isEmpty()
+        assertThat(e.fake.started.count { it == key(1, 0, 0) }).isEqualTo(before + 1)
+    }
+
+    @Test fun aTileThatWasNeverDrawnIsRenderedFullyEvenForNewInk() {
+        val e = env()
+        val s = ink(1, 20f, 20f)
+        e.sched.invalidate(PageId(1), s.bounds, listOf(s))         // nothing cached yet
+        e.sched.request(viewport(), layout)
+        e.scope.advanceUntilIdle()
+        assertThat(e.fake.patched).isEmpty()
+        assertThat(e.fake.started).contains(key(1, 0, 0))
     }
 }

@@ -58,7 +58,7 @@ class PageGridOverlay(
     private val job: Job
 
     init {
-        setBackgroundColor(Color.WHITE)
+        setBackgroundColor(Ink.WHITE)
         isClickable = true
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val bar = LinearLayout(context).apply {

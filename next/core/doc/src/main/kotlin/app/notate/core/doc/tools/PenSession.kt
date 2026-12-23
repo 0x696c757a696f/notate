@@ -73,6 +73,13 @@ class PenSession(private val preset: ToolPreset, private val ctx: ToolContext) :
         if (recognised == null) { preview(); poll() }
     }
 
+    /**
+     * True while [poll] can still do something: hold-to-shape is on, the stroke is running and no shape replaced it yet.
+     * Hosts keep their poll timer only while this holds, so that erasing, dragging shapes or writing with hold-to-shape
+     * off wakes nothing up.
+     */
+    val wantsPolling: Boolean get() = started && recognised == null && snap == null && !straight && ctx.settings.holdShapeMs != null
+
     /** Checks the dwell timer; call when no pen movement arrives. */
     fun poll() {
         val hold = ctx.settings.holdShapeMs ?: return

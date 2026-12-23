@@ -47,8 +47,7 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "Notate"
-include(":app")
+rootProject.name = "Penvulo"
 include(":ocr-runtime")
 
 // Notate Next (rewrite, see plans/rewrite): pure-JVM core as an included build + Android shells.

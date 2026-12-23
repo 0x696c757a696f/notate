@@ -4,13 +4,14 @@ Rules for any agent (or person) changing this repository. Read this before the f
 
 ## What this is
 
-Notate is a handwriting note app for Onyx Boox e-ink tablets (reference device: Boox Note X): notebooks, PDF annotation,
+Penvulo (formerly Notate; application id `app.penvulo`, Kotlin packages still `app.notate`) is a handwriting note app for Onyx Boox e-ink tablets (reference device: Boox Note X): notebooks, PDF annotation,
 interactive HTML/EPUB pages, handouts with formulas and quizzes.
 
-- `next/` is the product ("Notate Next"). All new work goes here.
+- `next/` is the app (it was built beside the original Notate as "Notate Next"; the directory kept its name).
   - `next/core/*` is pure JVM Kotlin (model, geometry, ink, input, doc, render logic). No Android imports. Everything here must have unit tests.
   - `next/android/*` is the Android layer (editor, web, pdf, library, platform, app). Views, no Compose in the editor.
-- `app/` is the legacy app. Do not change it unless the task says so. Its timing-based tests can fail on CI runners.
+- The original app (`app/`) was removed at the cutover. Its notes are read by `next/core/legacy` and moved over on first
+  start (`LegacyLocalMigrator`); keep that path working.
 
 ## Before you change anything
 
@@ -24,7 +25,7 @@ interactive HTML/EPUB pages, handouts with formulas and quizzes.
 ## Build and test
 
 - Core: `./gradlew -p next/core test` (one module: `./gradlew -p next/core :input:test`). Runs anywhere.
-- Android modules compile only where the Android SDK is available (GitHub Actions workflow `Notate Next`).
+- Android modules compile only where the Android SDK is available (GitHub Actions workflow `CI`).
 - Architecture guards: `next/ci/guards.sh`.
 - Every behaviour change in `next/core` comes with a test that fails without it. Never skip or disable a test to get green.
 - Maven Central may answer 429; the Google mirror is first in `settings.gradle.kts`. Retry, do not remove repositories.
@@ -127,8 +128,9 @@ Battery life is a product requirement, not a nice-to-have. The device is an e-in
 
 - Web content is untrusted: the WebView sandbox stays (no file access from pages, no universal access, JavaScript
   bridge methods validate their input and expose no file paths or document data beyond the page's own).
-- Scripts injected into pages must not be reachable or controllable by the page (accept messages only from the parent
-  frame, no page-visible secrets).
+- Scripts injected into pages give the page no new power: nothing they expose may read or change anything outside the
+  page itself, they hold no secrets, and they accept messages only from the parent frame. (A WebView has no isolated
+  world, so the page can see injected globals; design for that.)
 - Imported files (PDF, HTML, ZIP, Markdown, images) are untrusted: guard against path traversal, size and
   decompression bombs, and malformed input; never execute or load code from them.
 - No network access unless the user asked for it. No analytics. Never log document content or personal data.

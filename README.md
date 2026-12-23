@@ -1,135 +1,62 @@
-# Notate
+<p align="center"><img src="icon.svg" width="96" alt=""></p>
+<h1 align="center">Penvulo</h1>
+<p align="center"><b>Handwritten notes for Onyx Boox e-ink tablets</b><br>
+Notebooks · PDF annotation · EPUB and HTML you can write on · Handouts with formulas and quizzes</p>
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/wiki/Home.md">Wiki</a> · <a href="https://github.com/0x696c757a696f/notate/releases/latest">Download</a></p>
 
-[![Run Tests](https://github.com/alexdremov/notate/actions/workflows/test.yml/badge.svg)](https://github.com/alexdremov/notate/actions/workflows/test.yml)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/alexdremov/notate)](https://github.com/alexdremov/notate/releases/latest)
+<p align="center"><img src="docs/skins.png" width="92%" alt="The six skins of Penvulo: Paper, Graphite, Sepia, Blueprint, Forest and Contrast"></p>
 
-**Beautiful High-Performance Infinite Canvas for Onyx Boox e-ink devices**
+## Why Penvulo
 
-<p align="center"><img width="50%" src="assets/infinite.jpeg"><img width="50%" src="assets/finite.jpeg"></p>
+- **The pen feels like a pen.** Strokes are drawn by the Onyx e-ink driver while you write, then replaced by the stored stroke without a flash.
+- **It stays fast on a full page.** A new stroke is painted over what is already on screen; nothing is redrawn that did not change.
+- **It is careful with the battery.** No polling while you write, web pages freeze when you are not using them, and the screen refreshes only where it has to.
+- **Your notes stay yours.** Everything is stored on the device. Web documents run in a sandbox with no network access unless you allow it. No account, no analytics.
 
-## About Notate
+## What you can do
 
-Notate is an open-source note-taking application engineered specifically for **Onyx Boox E-Ink devices**.
-The app implements a clean UI to streamline handwritten note-taking, with a focus on **performance** and **ergonomics**
-without sacrificing extensive functionality.
+| | |
+|---|---|
+| **Write** | Ballpoint, fountain, fineliner, pencil, dashed and dotted pens, highlighter (free or straight), eight thickness presets |
+| **Erase** | Stroke, partial and lasso erasers, scribble to erase, erase highlighter only, clear page |
+| **Shape** | Draw and hold to snap, or pick a shape; fill, ruler and protractor, grid snapping |
+| **Study** | Cover tape to hide answers and tap to reveal, handouts from Markdown with formulas and self-checking quizzes |
+| **Read** | PDF annotation with outline, EPUB 3 and offline HTML with handwriting on top, find in page |
+| **Organise** | Folders, tags, tabs, split view, page grid, templates, insert space |
+| **Keep** | Backup and restore, `.notate` packages, export to PDF and PNG |
+| **Look** | Six skins, two toolbar sizes, choose which tools the toolbar shows |
 
-## ✨ Features
+## Install
 
-| Feature | Description |
-|---------|-------------|
-| ⚡ **Zero-Latency Input** | Leverages the Onyx `EpdController` to write directly to the hardware frame buffer |
-| ♾️ **Infinite Canvas** | An endless workspace with zoom from 1% to 1000% using tiles + level-of-detail optimizations |
-| 📐 **Shape Recognition** | Draw and hold to snap rough strokes into perfect geometric shapes:  lines, triangles, rectangles, circles, pentagons, hexagons |
-| 📄 **Backgrounds** | Blank, ruled, grid, or dots—customizable spacing, thickness, color, and padding |
-| ✏️ **Scribble-to-Erase** | Quickly erase content by scribbling over it—detects zig-zag gesture density and velocity |
-| 🧴 **Smart Erasers** | Stroke eraser, standard (partial) eraser, and lasso eraser modes |
-| 📝 **Images** | Paste images seamlessly into the canvas |
-| 📑 **PDF Annotation** | Import a PDF as a new notebook (or append it to an open note) and write directly on its pages; pages are locked so erasers and selection never touch them |
-| 🔗 **Deep Linking** | Create interactive links to other notes, local PDFs, or websites; content opens in draggable floating windows |
-| 🔲 **Selection** | Rectangle and lasso selection modes to select, copy, and move strokes or images |
-| 🧭 **Fixed Pages Mode** | Page Mode emulation with visual grid and thumbnail navigation |
-| 🎨 **Deep Customization** | Pen styles (Fountain, Ballpoint, Fineliner, Highlighter, Brush, Charcoal), colors, and stroke sizes |
-| 🛠️ **Customizable Toolbar** | Add, remove, and reorder toolbar items; supports collapsible auto-hide mode |
-| ⏪ **Undo/Redo** | Unlimited undo/redo history |
-| 📁 **Project Organization** | File browser with projects, folders, thumbnails, rename, duplicate, and delete |
-| 🗺️ **Minimap** | Overview minimap showing viewport position within the canvas |
-| 📱 **Beautiful UI** | A clean, intuitive interface with floating toolbars and sidebar |
-| 📐 **Drawing Aids** | Angle snapping and axis locking for precise lines |
-| 📤 **Export & Share** | Export to PDF (vector or raster) and share directly |
-| ☁️ **Cloud Sync** | Google Drive / WebDAV integration with optional PDF sync |
+1. Open the [latest release](https://github.com/0x696c757a696f/notate/releases/latest) on the tablet and download the `.apk`.
+2. Open the file and allow the install. Penvulo is a separate app (`app.penvulo`): it installs beside Notate and never touches that app's data.
+3. Coming from Notate or the Notate Next test app? See [Getting started](docs/wiki/Getting-started.md) for how to bring your notes.
 
-## 🎮 Gestures & Controls
+Requirements: Android 8.0 or later, a 64-bit ARM device. Low-latency ink needs an Onyx Boox tablet; on other devices the pen works through the normal touch path.
 
-### Stylus (Pen) Input
-| Gesture | Action |
-|---------|--------|
-| **Draw** | Standard pen input |
-| **Hold (Dwell)** | Triggers shape recognition (configurable) |
-| **Scribble** | Triggers erase mode over scribbled area (configurable) |
-| **Pen Button** | Toggle Eraser temporarily while held |
-| **Eraser Tail** | Flip stylus to use eraser mode |
+## Build
 
-### Finger Gestures
-| Gesture | Action |
-|---------|--------|
-| **Pan (1 finger)** | Drag to move the viewport |
-| **Pinch (2 fingers)** | Zoom in and out |
-| **Long Press on Object** | Select stroke or image, then drag to move |
-| **Long Press on Empty Area** | Open paste/insert image menu |
-| **Tap Outside Selection** | Deselect current selection |
-| **Tap UI** | Interact with floating toolbar or sidebar |
-| **Two-Finger Double-Tap** | Undo |
+```bash
+./gradlew -p next/core test            # pure JVM core, runs anywhere
+./gradlew :next:app:assembleDebug      # needs the Android SDK; arm64-v8a only
+```
 
-### Selection Transforms (after selecting)
-| Gesture | Action |
-|---------|--------|
-| **Drag Selection** | Move selected items |
-| **Drag Corner Handle** | Scale selection from opposite corner |
-| **Drag Rotation Handle** | Rotate selection with angle snapping (configurable) |
-| **Two-Finger Pinch/Rotate** | Scale and rotate selection simultaneously |
----
+| Path | What is in it |
+|---|---|
+| `next/core/*` | Model, geometry, ink, input, document logic, storage. No Android imports; every module has unit tests. |
+| `next/android/*` | Editor, web, PDF, library, platform (Onyx), app. |
+| `docs/wiki/` | User guide and developer notes. |
+| `AGENTS.md` | Rules for changes: performance, power, memory, accessibility, security. |
 
-## 📦 Installation
+Penvulo began as a fork of [alexdremov/notate](https://github.com/alexdremov/notate) and was then rewritten in `next/`; the original code is in the git history. Kotlin packages and the `.notate` file extension keep the old name so existing files still open.
 
-### Prerequisites
+## License
 
-- **Device:** Onyx Boox (Android 11+ recommended)
+MIT, see [LICENSE](LICENSE). Formula typesetting in handouts uses JLaTeXMath (GPL v2 with a linking exception).
 
-### Relases
+## Thanks
 
-Download the latest APK from the [Releases](https://github.com/alexdremov/notate/releases) section and install it on your device.
-
-### Build from Source
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/alexdremov/notate.git
-   cd notate
-   ```
-
-2. **Build Debug APK:**
-   ```bash
-   ./gradlew app:assembleDebug
-   ```
-   APK will be at:  `app/build/outputs/apk/debug/app-debug.apk`
-
----
-
-## 🏗️ Technical Architecture
-
-For developers interested in E-Ink optimization, Notate employs several key patterns:
-
-### Spatial Partitioning
-Uses a **Quadtree** (`util/Quadtree.kt`) to manage stroke visibility, ensuring O(log N) query performance even with thousands of strokes.
-
-### Ghosting Control
-Automatically switches between eink different update mods to ensure smooth rendering on E-Ink displays.
-
-### Tiled Rendering
-The `TileManager` implements Level-of-Detail (LOD) with cached bitmap tiles, allowing smooth zooming across a virtually infinite canvas.
-
-### Concurrency
-Heavy tasks like tile generation and shape recognition run on dedicated `ThreadPoolExecutors` to keep the UI thread responsive.
-
-### Key Classes
-
-| Class | Purpose |
-|-------|---------|
-| `InfiniteCanvasModel` | Core data model with thread-safe stroke storage |
-| `TileManager` | LOD-based tile caching and rendering |
-| `Quadtree` | Spatial indexing for efficient stroke queries |
-| `ShapeRecognizer` | Geometry recognition using Douglas-Peucker + competitive scoring |
-| `ScribbleDetector` | Gesture analysis for scribble-to-erase |
-| `PenInputHandler` | Input processing with dwell detection |
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- [Onyx Boox SDK](https://github.com/onyx-intl/OnyxAndroidDemo) for E-Ink pen input APIs
-- [Notable](https://github.com/Ethran/notable) for inspiration
-- [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) for SDK restrictions workaround
+- [alexdremov/notate](https://github.com/alexdremov/notate), the app this one grew out of
+- [Onyx Boox SDK](https://github.com/onyx-intl/OnyxAndroidDemo) for the e-ink pen APIs
+- [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass)
+- [xnotes-android](https://github.com/shardulvs/xnotes-android) for the ideas behind scribble-to-erase, insert space and cover tape

@@ -52,6 +52,24 @@ class PageContent internal constructor(
 
     operator fun get(id: ItemId): Item? = byId[id]
 
+    /**
+     * True when nothing else on the page is drawn over any of [items] (all of them in this snapshot): every item that
+     * overlaps one of them and sorts after it is itself one of [items]. A renderer may then paint them over what it has
+     * already drawn instead of drawing the region again.
+     */
+    fun isOnTop(items: Collection<Item>): Boolean {
+        if (items.isEmpty()) return false
+        val ids = HashSet<ItemId>(items.size * 2)
+        items.forEach { ids.add(it.id) }
+        for (item in items) {
+            if (byId[item.id] == null) return false
+            val over = query(item.bounds)
+            var i = over.size - 1
+            while (i >= 0 && over[i].id != item.id) { if (over[i].id !in ids) return false; i-- }
+        }
+        return true
+    }
+
     fun all(): Sequence<Item> = byId.values.asSequence()
 
     /** Snapshot with [removed] taken out and [added] put in (an added id replaces any existing item with that id). */

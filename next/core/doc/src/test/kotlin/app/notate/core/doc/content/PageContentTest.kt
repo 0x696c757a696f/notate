@@ -95,4 +95,16 @@ class PageContentTest {
         println("query 512pt over 10k items: ${(System.nanoTime() - t0) / 100 / 1000} us/query, ${n / 100} hits")
         assertThat(n).isGreaterThan(0)
     }
+
+    @Test fun isOnTopLooksOnlyAtWhatOverlapsAndSortsAfter() {
+        fun at(id: Long, x: Float, order: Long = id) = app.notate.core.testing.stroke(id, order, floatArrayOf(x, 10f, x + 20f, 30f))
+        val a = at(1, 0f); val b = at(2, 10f); val far = at(3, 400f); val late = at(4, 5f, order = 9)
+        val c = PageContent.of(PageId(1), listOf(a, b, far, late), 1L)
+        assertThat(c.isOnTop(listOf(late))).isTrue()
+        assertThat(c.isOnTop(listOf(b))).isFalse()            // `late` overlaps it and is drawn after it
+        assertThat(c.isOnTop(listOf(b, late))).isTrue()       // ...unless that one is part of the same set
+        assertThat(c.isOnTop(listOf(far))).isTrue()           // later items elsewhere on the page do not matter
+        assertThat(c.isOnTop(listOf(at(99, 0f)))).isFalse()   // not on the page
+        assertThat(c.isOnTop(emptyList())).isFalse()
+    }
 }

@@ -1,5 +1,6 @@
 package app.notate
 
+import app.notate.library.Skins
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -88,7 +89,7 @@ class RestoreActivity : ComponentActivity() {
 
     @Composable
     private fun Screen() {
-        Column(Modifier.fillMaxSize().background(Color.White).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().background(Skins.surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.restore_title), fontSize = 22.sp)
             when (val p = phase) {
                 Phase.Loading -> Text(stringResource(R.string.restore_loading), fontSize = 16.sp)

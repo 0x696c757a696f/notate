@@ -99,4 +99,17 @@ class ToolbarLookTest {
     @Test fun penAndEraserCannotBeHidden() {
         assertThat(ToolbarTool.entries.map { it.id }).containsNoneOf("pen", "eraser")
     }
+
+    @Test fun everySkinIsReadable() {
+        val white = 0xFFFFFFFF.toInt(); val black = 0xFF000000.toInt()
+        for (s in Skin.entries) {
+            assertThat(Skin.contrast(s.ink, s.surface)).isAtLeast(7.0)          // body text: WCAG AAA
+            assertThat(Skin.contrast(s.secondary, s.surface)).isAtLeast(4.5)    // secondary text: AA
+            assertThat(Skin.contrast(s.rule, s.surface)).isAtLeast(2.0)         // dividers must not vanish on e-ink
+            assertThat(Skin.contrast(white, s.accent)).isAtLeast(7.0)           // icon on the selected tile
+            assertThat(Skin.contrast(black, s.surface)).isAtLeast(12.0)         // black pen samples and untinted icons
+        }
+        assertThat(Skin.entries.map { it.id }.toSet()).hasSize(Skin.entries.size)
+        assertThat(Skin.contrast(white, black)).isWithin(0.01).of(21.0)
+    }
 }

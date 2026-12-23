@@ -66,6 +66,33 @@ class SliderView(
 
     init {
         minimumHeight = dp(44)
+        isFocusable = true
+    }
+
+    // Screen readers and switch access: the slider is a seek bar that steps a twentieth of its track per action.
+    override fun getAccessibilityClassName(): CharSequence = android.widget.SeekBar::class.java.name
+
+    override fun onInitializeAccessibilityNodeInfo(info: android.view.accessibility.AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.rangeInfo = android.view.accessibility.AccessibilityNodeInfo.RangeInfo.obtain(
+            android.view.accessibility.AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT, min, max, value,
+        )
+        if (value < max) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+        if (value > min) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+        val dir = when (action) {
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> 1
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> -1
+            else -> return super.performAccessibilityAction(action, arguments)
+        }
+        val f = SliderScale.fraction(value, min, max, power) + dir * A11Y_STEP
+        value = snap(SliderScale.value(f, min, max, power)).coerceIn(min, max)
+        invalidate()
+        onLive(value)
+        onCommit(value)
+        return true
     }
 
     /** Moves the knob without reporting (the value was changed by a button next to the slider). */
@@ -115,7 +142,10 @@ class SliderView(
         invalidate()
     }
 
-    private companion object { const val KNOB_R = 14 }
+    private companion object {
+        const val KNOB_R = 14
+        const val A11Y_STEP = 0.05f
+    }
 }
 
 /** Track position ↔ value of a [SliderView]: `value = min + fraction^power × (max − min)`. Pure. */

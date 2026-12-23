@@ -1,5 +1,6 @@
 package app.notate.library.ui
 
+import app.notate.library.Skins
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,7 +50,7 @@ fun NotateDialog(
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            modifier.widthIn(max = 560.dp).fillMaxWidth(0.9f).background(Color.White).border(BorderStroke(2.dp, Color.Black)).padding(20.dp),
+            modifier.widthIn(max = 560.dp).fillMaxWidth(0.9f).background(Skins.surface).border(BorderStroke(Skins.skin.borderDp.dp, Skins.ink)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium)
@@ -126,7 +127,7 @@ fun ConfirmDialog(message: String, confirmLabel: String, onConfirm: () -> Unit, 
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text, color = if (selected) Color.White else Color.Black, fontSize = 15.sp,
-        modifier = Modifier.background(if (selected) Color.Black else Color.White).border(BorderStroke(1.dp, Color.Black))
+        modifier = Modifier.background(if (selected) Skins.accent else Skins.surface).border(BorderStroke(1.dp, Color.Black))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }

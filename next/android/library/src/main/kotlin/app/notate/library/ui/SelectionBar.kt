@@ -1,5 +1,6 @@
 package app.notate.library.ui
 
+import app.notate.library.Skins
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -31,7 +32,7 @@ fun SelectionBar(state: LibraryUiState, vm: LibraryViewModel) {
     val ids = state.selection
     val has = ids.isNotEmpty()
     Row(
-        Modifier.fillMaxWidth().height(56.dp).background(Color.White).border(1.dp, Color(0xFF9E9E9E)).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().height(56.dp).background(Skins.surface).border(1.dp, Color(0xFF9E9E9E)).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (state.location == LibraryLocation.Trash) {

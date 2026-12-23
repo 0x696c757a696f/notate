@@ -1,5 +1,6 @@
 package app.notate.library.ui
 
+import app.notate.library.Skins
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,7 +86,7 @@ fun LibraryTopBar(
     val menuOffset = IntOffset(0, with(LocalDensity.current) { 48.dp.roundToPx() })
     var sortOpen by remember { mutableStateOf(false) }
     var addOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(48.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(48.dp).background(Skins.surface), verticalAlignment = Alignment.CenterVertically) {
         if (state.selecting) {
             IconBtn(Icons.Outlined.Close, stringResource(R.string.cd_done), onClick = onDoneSelecting)
             Text(stringResource(R.string.selected_count, state.selection.size), fontSize = 18.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))

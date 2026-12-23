@@ -102,13 +102,8 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
     /** A touch sequence was handed on to the views because the pane leaves fingers to its own view (a web page). */
     private var forwardedToViews = false
     private val recentFingers = ArrayDeque<String>()
-    private var ticking = false
-    private val tickRunnable = object : Runnable {
-        override fun run() {
-            dispatcher.onTimer(SystemClock.uptimeMillis())
-            if (ticking) main.postDelayed(this, TICK_MS)
-        }
-    }
+    /** Fires once per touch, when a finger that has not moved becomes a long press. */
+    private val longPressRunnable = Runnable { dispatcher.onTimer(SystemClock.uptimeMillis()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -630,8 +625,8 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
             if (s.kind == PointerKind.FINGER && s.action == PointerAction.DOWN) rememberFinger(s, c)
         }
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> startTicking()
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> ticking = false
+            MotionEvent.ACTION_DOWN -> armLongPress()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> main.removeCallbacks(longPressRunnable)
         }
         if (consumed) {
             // The page's view saw the start of this touch sequence but the dispatcher took it over (palm detected): cancel it there.
@@ -656,10 +651,10 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
         return if (consumed) true else super.dispatchGenericMotionEvent(ev)
     }
 
-    private fun startTicking() {
-        if (ticking) return
-        ticking = true
-        main.postDelayed(tickRunnable, TICK_MS)
+    /** One timer for the long press instead of a 50 ms tick for as long as the touch lasts. */
+    private fun armLongPress() {
+        main.removeCallbacks(longPressRunnable)
+        main.postDelayed(longPressRunnable, app.notate.core.input.GestureClassifier.LONG_PRESS_MS + LONG_PRESS_MARGIN_MS)
     }
 
     private fun rememberFinger(s: PointerSample, consumed: Boolean) {
@@ -673,6 +668,16 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
         val save = handle?.save?.state?.value
         return p.debugLines() + "save=$save" + "touch: ${recentFingers.joinToString(" | ").ifEmpty { "-" }}" +
             app.notate.platform.log.SdkLogTail.lines()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Not on TRIM_MEMORY_UI_HIDDEN alone: re-rendering a page every time the app comes back costs more than the memory is worth.
+        val low = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        if (low && ::controller.isInitialized) controller.trimMemory()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -693,7 +698,6 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
     }
 
     override fun onDestroy() {
-        ticking = false
         main.removeCallbacksAndMessages(null)
         gridOverlay?.release()
         gridOverlay = null
@@ -709,7 +713,8 @@ class EditorActivity : Activity(), PaneHost, ToolbarActions {
     companion object {
         private const val TAG = "EditorActivity"
         private const val EXTRA_DOC_ID = "doc_id"
-        private const val TICK_MS = 50L
+        /** The timer runs on the clock of the main looper, the gesture on event times: a little slack so it is never early. */
+        private const val LONG_PRESS_MARGIN_MS = 20L
         private const val REQ_IMAGE = 71
         private const val OPEN_AT_DELAY_MS = 350L
         private const val RECENT_FINGERS = 5

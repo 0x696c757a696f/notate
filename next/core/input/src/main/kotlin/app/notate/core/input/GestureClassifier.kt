@@ -56,12 +56,12 @@ sealed interface FingerGesture {
 
 /**
  * Pure finger-gesture state machine. Thresholds are in px (the Android layer converts from dp).
- * Feed finger samples of one gesture (first DOWN to last UP) to [onSample]; call [onTimer] now and
- * then (every ~50 ms) so a long press fires while the finger rests.
+ * Feed finger samples of one gesture (first DOWN to last UP) to [onSample]; call [onTimer] once, [LONG_PRESS_MS] after
+ * the first DOWN, so a long press fires while the finger rests (one timer per touch, not a polling tick).
  */
 class GestureClassifier(
     private val touchSlopPx: Float,
-    private val longPressMs: Long = 500,
+    private val longPressMs: Long = LONG_PRESS_MS,
     private val multiTapMaxMs: Long = 250,
     private val multiTapSlopPx: Float,
     /**
@@ -71,6 +71,9 @@ class GestureClassifier(
     private val zoomSlopPx: Float = multiTapSlopPx * 2f,
 ) {
     companion object {
+        /** A resting finger becomes a long press after this long; hosts arm one timer for it (see [onTimer]). */
+        const val LONG_PRESS_MS = 500L
+
         /** All fingers must be up within this long after the first one landed for a tap. */
         const val TAP_MAX_MS = 300L
         private const val VELOCITY_WINDOW_MS = 100L
