@@ -12,8 +12,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // The id of the app this one replaced (R7-1): it installs over the old Notate and inherits its files.
-        applicationId = "com.alexdremov.notate"
+        // Its own id: it installs beside the original Notate and never touches that app's data.
+        applicationId = "app.penvulo"
         minSdk = 26
         targetSdk = 36
         // CI passes -Pnotate.versionCode / -Pnotate.versionName (minutes since 2026-01-01, so it only grows).

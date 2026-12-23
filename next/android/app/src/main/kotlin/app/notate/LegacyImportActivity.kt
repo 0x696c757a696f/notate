@@ -221,7 +221,7 @@ class LegacyImportActivity : ComponentActivity() {
     @Composable
     private fun Running(s: LegacyImportState.Running) {
         NotateDialog(
-            title = stringResource(if (LegacyImportSession.migrateLocal) R.string.legacy_moving_title else R.string.legacy_title), onDismiss = {},
+            title = stringResource(R.string.legacy_title), onDismiss = {},
             buttons = {
                 DialogButton(stringResource(R.string.legacy_run_background)) { finish() }
                 DialogButton(stringResource(R.string.legacy_cancel_import)) { LegacyImportSession.cancel() }

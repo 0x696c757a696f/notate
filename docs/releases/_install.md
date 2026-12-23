@@ -12,7 +12,7 @@
 **Install · 安装**
 
 1. Download the `.apk` on the tablet and open it. · 在平板上下载 `.apk` 并打开。
-2. Allow the install when Android asks. It updates Notate in place and keeps your notes. · 按提示允许安装。它会原地更新 Notate，笔记保留。
+2. Allow the install when Android asks. A newer Penvulo updates the one you have and keeps your notes; it does not replace Notate. · 按提示允许安装。新版会更新已装的 Penvulo 并保留笔记；它不会替换 Notate。
 3. If Android says the app is not installed or the signatures differ, the copy on the tablet was signed with another key (for example a CI debug build). Back up in Settings, uninstall, install this file, restore. · 如果提示“未安装”或签名不一致，说明平板上的那份是用别的密钥签的（例如 CI 调试版）。先在 Settings 里备份，卸载，安装本文件，再恢复。
 
 Needs Android 8.0+ on a 64-bit ARM device (arm64-v8a). Low-latency ink needs an Onyx Boox tablet. · 需要 Android 8.0 及以上的 64 位 ARM 设备（arm64-v8a）。低延迟书写需要文石 Boox 平板。

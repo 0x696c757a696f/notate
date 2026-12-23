@@ -4,10 +4,10 @@ Rules for any agent (or person) changing this repository. Read this before the f
 
 ## What this is
 
-Notate is a handwriting note app for Onyx Boox e-ink tablets (reference device: Boox Note X): notebooks, PDF annotation,
+Penvulo (formerly Notate; application id `app.penvulo`, Kotlin packages still `app.notate`) is a handwriting note app for Onyx Boox e-ink tablets (reference device: Boox Note X): notebooks, PDF annotation,
 interactive HTML/EPUB pages, handouts with formulas and quizzes.
 
-- `next/` is the app (it was built beside the original as "Notate Next" and replaced it; the directory kept its name).
+- `next/` is the app (it was built beside the original Notate as "Notate Next"; the directory kept its name).
   - `next/core/*` is pure JVM Kotlin (model, geometry, ink, input, doc, render logic). No Android imports. Everything here must have unit tests.
   - `next/android/*` is the Android layer (editor, web, pdf, library, platform, app). Views, no Compose in the editor.
 - The original app (`app/`) was removed at the cutover. Its notes are read by `next/core/legacy` and moved over on first

@@ -8,9 +8,9 @@ Notes are stored inside the app, one database per document. Nothing leaves the d
 
 Back up before uninstalling: Android deletes an app's notes with the app.
 
-## Notate files
+## .notate files
 
-Long press a document on the bookshelf: **Export as Notate file…** writes a single `.notate` package with everything in it. **+, Import Notate file** reads it on another device.
+Long press a document on the bookshelf: **Export as .notate file…** writes a single `.notate` package with everything in it. **+, Import .notate file** reads it on another device.
 
 ## Export
 

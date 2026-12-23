@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Notate</string>
+    <string name="app_name">Penvulo</string>
     <string name="import_progress">Importing book…</string>
     <string name="import_unsupported">This file isn\'t a supported book or web page.</string>
     <string name="import_too_large">This book is too large (over 1 GB).</string>
@@ -20,22 +20,21 @@
     <string name="import_pdf_password">This PDF is password-protected. Remove the password and import again.</string>
     <string name="import_pdf_unreadable">This file couldn\'t be opened as a PDF.</string>
     <string name="import_pdf">Import PDF</string>
-    <string name="share_logs_subject">Notate logs</string>
-    <string name="share_crash_subject">Notate crash report</string>
-    <string name="crash_dialog_title">Notate closed unexpectedly</string>
-    <string name="crash_dialog_message">Notate closed unexpectedly. Share a report to help fix it?</string>
+    <string name="share_logs_subject">Penvulo logs</string>
+    <string name="share_crash_subject">Penvulo crash report</string>
+    <string name="crash_dialog_title">Penvulo closed unexpectedly</string>
+    <string name="crash_dialog_message">Penvulo closed unexpectedly. Share a report to help fix it?</string>
     <string name="crash_share">Share</string>
     <string name="crash_not_now">Not now</string>
-    <string name="legacy_title">Import from old Notate</string>
-    <string name="legacy_intro">Choose the folder where your old Notate notes are stored. Notebooks and books are copied; the originals are not changed.</string>
-    <string name="legacy_intro_books">Books and web pages kept inside the old app were moved over when this version was first opened.</string>
-    <string name="legacy_moving_title">Moving your notes to the new format</string>
+    <string name="legacy_title">Import from Notate</string>
+    <string name="legacy_intro">Choose the folder where your Notate notes are stored. Notebooks and books are copied; the originals are not changed.</string>
+    <string name="legacy_intro_books">Books and web pages stored inside the Notate app cannot be read from here: import the original EPUB or HTML files again.</string>
     <string name="legacy_choose_folder">Choose folder</string>
     <string name="legacy_cancel">Cancel</string>
     <string name="legacy_ok">OK</string>
     <string name="legacy_scanning">Looking for notes…</string>
     <string name="legacy_scan_failed">Couldn\'t read that folder.</string>
-    <string name="legacy_nothing_found">No old Notate notes were found in this folder.</string>
+    <string name="legacy_nothing_found">No Notate notes were found in this folder.</string>
     <string name="legacy_packages_hint">%d exported Notate packages were skipped here; open them from the bookshelf import menu instead.</string>
     <string name="legacy_found_title">%d notes found</string>
     <string name="legacy_select_all">Select all</string>
@@ -55,7 +54,7 @@
     <string name="backup_folder_refused">Couldn\'t get access to that folder.</string>
     <string name="restore_title">Restore from backup</string>
     <string name="restore_loading">Reading the backup folder…</string>
-    <string name="restore_empty">No Notate backups were found in this folder.</string>
+    <string name="restore_empty">No backups were found in this folder.</string>
     <string name="restore_working">Restoring… %1$d / %2$d</string>
     <string name="restore_done">Restored %1$d notebooks.</string>
     <string name="restore_action">Restore</string>
@@ -63,13 +62,13 @@
     <string name="restore_layout_question">Restore folders and tags too?</string>
     <string name="restore_layout_yes">Yes</string>
     <string name="restore_layout_no">No</string>
-    <string name="import_notate_file">Import Notate file</string>
+    <string name="import_notate_file">Import .notate file</string>
     <string name="import_notate_progress">Importing notebook…</string>
     <string name="import_exists">This notebook is already in your library.</string>
     <string name="import_replace">Replace</string>
     <string name="import_keep_both">Keep both</string>
-    <string name="import_not_notate">This file isn\'t a Notate file. To bring in notes from the old Notate app, use Settings → Import from old Notate.</string>
-    <string name="import_newer">This file was made by a newer version of Notate.</string>
+    <string name="import_not_notate">This file isn\'t a .notate file. To bring in notes from the Notate app, use Settings → Import from Notate.</string>
+    <string name="import_newer">This file was made by a newer version of Penvulo.</string>
     <string name="import_failed">Couldn\'t import this file.</string>
     <string name="import_busy">Close this notebook first, then import it again.</string>
     <string name="export_share">Share…</string>

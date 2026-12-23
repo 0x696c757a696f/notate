@@ -33,17 +33,14 @@ class LegacyImportService : Service() {
         LegacyImportSession.stopRequested = false
         LegacyImportSession.job = graph.appScope.launch {
             try {
-                val progress = { done: Int, total: Int, name: String ->
-                    LegacyImportSession.running(done, total, name)
-                    notify(done, total, name, first = false)
-                }
-                val stop = { LegacyImportSession.stopRequested }
-                val report = if (LegacyImportSession.migrateLocal) {
-                    graph.legacyMigrator.migrate(this@LegacyImportService, progress, stop)
-                        ?: app.notate.export.legacy.ImportReport(0, 0, 0, emptyList(), 0, false)
-                } else {
-                    graph.legacyImporter.importAll(notes, onProgress = progress, stopRequested = stop)
-                }
+                val report = graph.legacyImporter.importAll(
+                    notes,
+                    onProgress = { done, total, name ->
+                        LegacyImportSession.running(done, total, name)
+                        notify(done, total, name, first = false)
+                    },
+                    stopRequested = { LegacyImportSession.stopRequested },
+                )
                 LegacyImportSession.finished(report)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

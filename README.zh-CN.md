@@ -1,13 +1,14 @@
-<h1 align="center">Notate</h1>
+<p align="center"><img src="icon.svg" width="96" alt=""></p>
+<h1 align="center">Penvulo</h1>
 <p align="center"><b>为文石 Boox 墨水屏平板做的手写笔记</b><br>
 笔记本 · PDF 批注 · 可以直接写字的 EPUB 和 HTML · 带公式和测验的讲义</p>
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b> · <a href="docs/wiki/首页.md">Wiki</a> · <a href="https://github.com/0x696c757a696f/notate/releases/latest">下载</a></p>
 
-<p align="center"><img src="docs/skins.png" width="92%" alt="Notate 的六套皮肤：Paper、Graphite、Sepia、Blueprint、Forest、Contrast"></p>
+<p align="center"><img src="docs/skins.png" width="92%" alt="Penvulo 的六套皮肤：Paper、Graphite、Sepia、Blueprint、Forest、Contrast"></p>
 
 > 应用界面目前只有英文，下文的界面名称保留英文原文。
 
-## 为什么用 Notate
+## 为什么用 Penvulo
 
 - **写起来像笔。** 书写时由文石的墨水屏驱动直接出墨，抬笔后再换成保存的笔画，不闪屏。
 - **写满一页也不慢。** 新笔画只叠加到已有画面上，没变的部分不会重画。
@@ -30,8 +31,8 @@
 ## 安装
 
 1. 在平板上打开[最新发布](https://github.com/0x696c757a696f/notate/releases/latest)，下载 `.apk` 文件。
-2. 打开文件并允许安装。它会直接覆盖旧版 Notate，第一次启动时把旧笔记搬过来。
-3. 如果你用过单独的 **Notate Next** 测试版，请先在那个应用里备份（Settings，Backup），再到 Notate 里恢复。测试版的数据是分开存放的。
+2. 打开文件并允许安装。Penvulo 是独立的应用（`app.penvulo`），会和 Notate 并存，不会动 Notate 的数据。
+3. 之前用 Notate 或 Notate Next 测试版？怎么把笔记带过来见[开始使用](docs/wiki/开始使用.md)。
 
 要求：Android 8.0 及以上，64 位 ARM 设备。低延迟书写需要文石 Boox 平板；其他设备上笔走普通触摸通道。
 
@@ -49,7 +50,7 @@
 | `docs/wiki/` | 使用指南和开发说明。 |
 | `AGENTS.md` | 改代码要遵守的规则：性能、耗电、内存、无障碍、安全。 |
 
-本仓库 fork 自 [alexdremov/notate](https://github.com/alexdremov/notate)。应用在 `next/` 目录里重写，并原地替换了原版；原版代码保留在 git 历史中。
+Penvulo 起步于 [alexdremov/notate](https://github.com/alexdremov/notate) 的 fork，之后在 `next/` 目录里完全重写；原版代码保留在 git 历史中。为了让已有文件还能打开，Kotlin 包名和 `.notate` 文件扩展名沿用旧名字。
 
 ## 许可
 

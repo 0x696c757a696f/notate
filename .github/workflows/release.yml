@@ -80,11 +80,11 @@ jobs:
         if [ "${{ github.event_name }}" = "push" ]; then
           name="${GITHUB_REF_NAME#v}"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "filename=notate-${GITHUB_REF_NAME}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          echo "filename=penvulo-${GITHUB_REF_NAME}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
           case "$name" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
         else
           echo "name=1.0-pr.${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
-          echo "filename=notate-pr-${{ github.event.pull_request.number }}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
+          echo "filename=penvulo-pr-${{ github.event.pull_request.number }}-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
         fi
 
     - name: Build Release APK
@@ -147,5 +147,5 @@ jobs:
             issue_number: context.issue.number,
             owner: context.repo.owner,
             repo: context.repo.repo,
-            body: `**Release APK built for this pull request · 已为此 PR 构建正式版 APK**\n\n[Download · 下载](${process.env.ARTIFACT_URL}) (a zip holding one \`.apk\`; unzip, then open the apk on the tablet · 下载的是一个 zip，解压后在平板上打开里面的 apk)\n\nIt is signed with the release key, so it installs over a released Notate but not over a CI debug build. For testing only; it is deleted after 7 days. · 它用正式密钥签名，可以覆盖正式版 Notate，但不能覆盖 CI 调试版。仅供测试，7 天后删除。`
+            body: `**Release APK built for this pull request · 已为此 PR 构建正式版 APK**\n\n[Download · 下载](${process.env.ARTIFACT_URL}) (a zip holding one \`.apk\`; unzip, then open the apk on the tablet · 下载的是一个 zip，解压后在平板上打开里面的 apk)\n\nIt is signed with the release key, so it installs over a released Penvulo but not over a CI debug build. For testing only; it is deleted after 7 days. · 它用正式密钥签名，可以覆盖正式版 Penvulo，但不能覆盖 CI 调试版。仅供测试，7 天后删除。`
           })

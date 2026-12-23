@@ -8,20 +8,20 @@
 
 Requirements: Android 8.0 or later on a 64-bit ARM device.
 
-## Updating from the old Notate
+## Coming from Notate
 
-Notate has the same application id as the app it replaced, so the new version installs over the old one.
+Penvulo is a separate app with its own id (`app.penvulo`). It installs beside Notate, and Android does not let one app read another app's private storage, so nothing is moved by itself.
 
-- The first time it starts it shows **Moving your notes to the new format** with a counter. Notebooks, folders and books kept inside the old app are copied into the new library. Project folders you had picked on shared storage are scanned too.
-- The old files are not changed or deleted.
+- **Notes in a folder you chose** (a Notate project created with "A folder I choose"): open **Settings, Import, Import from Notate…**, pick that folder, tick what you want and import. The originals are not changed.
+- **Notes kept inside the Notate app** cannot be read from Penvulo. They stay in Notate, which keeps working next to Penvulo.
+- Books and web pages: import the original PDF, EPUB or HTML files again from the **+** menu.
 - Anything that could not be read is listed at the end under **Show details**.
-- You can run it again for another folder from **Settings, Import, Import from old Notate**.
 
-What does not come over: the old app's settings, and cloud sync (Google Drive, WebDAV), which this version does not have. Use **Backup** to a folder instead.
+What does not come over: Notate's settings, and cloud sync (Google Drive, WebDAV), which Penvulo does not have. Use **Backup** to a folder instead.
 
 ## Coming from the Notate Next test app
 
-The test app (`com.alexdremov.notate.next`) keeps its own data. In that app open **Settings, Backup, Back up now**, then in Notate open **Settings, Backup, Restore from backup…** and choose the same folder. After checking your notes you can uninstall the test app.
+The test app (`com.alexdremov.notate.next`) is the same code under an earlier name. In that app open **Settings, Backup, Back up now**, then in Penvulo open **Settings, Backup, Restore from backup…** and choose the same folder. After checking your notes you can uninstall the test app.
 
 ## First notebook
 

@@ -3,7 +3,7 @@
 | Problem | What to try |
 |---|---|
 | The APK will not install over the old app | The signing key differs. Release builds and CI debug builds use different keys: install the same kind you had, or back up, uninstall, install, restore. |
-| Old notes did not appear after updating | **Settings, Import, Import from old Notate**, and choose the folder the old app used. The result screen lists what could not be read. |
+| Notes from Notate are not here | Penvulo is a separate app. **Settings, Import, Import from Notate…** reads a project folder you chose in Notate; notes kept inside the Notate app stay there. See [Getting started](Getting-started.md). |
 | Notes from Notate Next are missing | That app keeps separate data. Back up there, restore here. See [Getting started](Getting-started.md). |
 | The pen lags on a web page | Use Write mode; try **Settings, Advanced, Pen surface on web pages**. Heavy pages with animations cost more: **Reduce motion** in the page options helps. |
 | A web page stopped moving | It was frozen to save battery. Touch it. |

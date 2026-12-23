@@ -15,20 +15,12 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name="app.notate.LibraryActivity"
-            android:exported="true" />
-        <!--
-            The launcher entry keeps the component name of the app this one replaced (R7-1), so home-screen icons and
-            shortcuts made for the old app keep working after the update.
-        -->
-        <activity-alias
-            android:name="com.alexdremov.notate.MainActivity"
-            android:exported="true"
-            android:targetActivity="app.notate.LibraryActivity">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity-alias>
+        </activity>
         <activity
             android:name="app.notate.SettingsActivity"
             android:exported="false" />
@@ -114,10 +106,5 @@
                 <data android:mimeType="application/pdf" />
             </intent-filter>
         </activity>
-        <!-- The old app's reader, by its old name: "always open with" choices made for books keep working. -->
-        <activity-alias
-            android:name="com.alexdremov.notate.webdoc.WebDocActivity"
-            android:exported="true"
-            android:targetActivity="app.notate.ImportActivity" />
     </application>
 </manifest>
