@@ -137,10 +137,16 @@ class PopupHost(
         rect = null
         handle?.closed = true
         handle = null
-        root.removeView(box)
+        discard(box)
         onRectChanged?.invoke(null)
         arbiter.block(BlockReason.POPUP, false)
         if (refresh && r != null) refreshArea(r)
+    }
+
+    /** Takes [box] off the screen and its content out of it: callers show the same view again (the selection bar), and a view can have one parent only. */
+    private fun discard(box: FrameLayout) {
+        root.removeView(box)
+        box.removeAllViews()
     }
 
     private fun refreshArea(r: Rect) {
@@ -179,7 +185,7 @@ class PopupHost(
         val m = root.dp(MARGIN_DP)
         var box = bar
         if (box == null || box.getChildAt(0) !== content) {
-            box?.let { root.removeView(it) }
+            box?.let(::discard)
             box = FrameLayout(root.context).apply {
                 background = popupBackground(root.context)
                 val pad = dp(2)
@@ -217,7 +223,7 @@ class PopupHost(
         val r = barRect
         bar = null
         barRect = null
-        root.removeView(box)
+        discard(box)
         onBarChanged?.invoke()
         if (r != null) refreshArea(r)
     }

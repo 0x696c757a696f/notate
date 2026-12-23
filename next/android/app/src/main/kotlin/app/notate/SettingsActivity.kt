@@ -38,6 +38,8 @@ class SettingsActivity : ComponentActivity() {
                 startActivity(ShareLogs.logsIntent(this@SettingsActivity, graph.paths, graph.logger, getString(R.string.share_logs_subject)))
             }
 
+            override fun saveLogs() = saveReport(this@SettingsActivity)
+
             override fun importFromOldNotate() {
                 startActivity(LegacyImportActivity.intent(this@SettingsActivity))
             }

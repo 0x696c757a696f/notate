@@ -52,6 +52,25 @@ class PopupHostTest {
         assertThat(arbiter.isBlockedBy(BlockReason.POPUP)).isTrue()
     }
 
+    /** The selection bar after every drawn line: the same view, shown, hidden and shown again. */
+    @Test fun theSameBarCanBeShownAgainAfterHiding() {
+        val bar = content()
+        val anchor = View(context).also { root.addView(it) }
+        repeat(3) {
+            host.showBar(bar, anchor, android.graphics.Rect(100, 500, 300, 510))
+            assertThat(host.barRect()).isNotNull()
+            host.hideBar()
+            assertThat(bar.parent).isNull()
+        }
+        assertThat(root.childCount).isEqualTo(1)     // only the anchor
+    }
+
+    @Test fun theSamePopupContentCanBeShownAgain() {
+        val c = content()
+        repeat(2) { host.show(null, c, Placement.CENTER); host.dismiss() }
+        assertThat(c.parent).isNull()
+    }
+
     @Test fun rectIsReportedWhileShownAndClearedAfterwards() {
         val seen = ArrayList<Boolean>()
         host.onRectChanged = { seen.add(it != null) }

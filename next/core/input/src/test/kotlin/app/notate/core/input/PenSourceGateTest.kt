@@ -21,15 +21,25 @@ class PenSourceGateTest {
         assertThat(g.onTouch(move, false, true, false, 1L)).containsExactly(move)
     }
 
-    @Test fun anUntrustedDriverLetsTouchInkAtOnce() {
+    @Test fun theVeryFirstStrokeWaitsForTheDriver() {
         val g = PenSourceGate()
-        assertThat(g.onTouch(down(), true, false, false, 0L)).containsExactly(down())
+        assertThat(g.onTouch(down(), true, false, false, 10L)).isEmpty()
+        assertThat(g.onRawBegin(15L, touchStroke = false)).isTrue()
+        assertThat(g.fallbacks).isEqualTo(0)
+    }
+
+    @Test fun aDriverSilentFromTheStartLosesNoStroke() {
+        val g = PenSourceGate()
+        g.onTouch(down(), true, false, false, 10L)
+        g.onTouch(up, true, false, false, 60L)
+        assertThat(g.onTimeout(10L + PenSourceGate.HOLD_MS)).containsExactly(down(), up).inOrder()
+        assertThat(g.onTouch(down(), true, false, false, 2000L)).containsExactly(down())
         assertThat(g.deadline).isNull()
     }
 
     @Test fun aDriverBeginDuringATouchStrokeIsIgnoredButEarnsTrust() {
         val g = PenSourceGate()
-        g.onTouch(down(), true, false, false, 0L)
+        g.onTouch(down(switched = true), true, false, false, 0L)
         assertThat(g.onRawBegin(5L, touchStroke = true)).isFalse()
         assertThat(g.ignoringDriver).isTrue()
         assertThat(g.onRawEnd()).isFalse()

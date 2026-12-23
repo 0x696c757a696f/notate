@@ -31,12 +31,12 @@ object DriverInkPolicy {
 
     /**
      * Ratio of the live line to the pen's width setting: the average of what the committed outline draws (see PenWidths),
-     * so the stroke keeps its thickness when the driver hands over to the page renderer. The panel's un-antialiased
-     * fast-refresh ink looks bolder than the same width rendered later, hence the small extra reduction.
+     * so the stroke keeps its thickness when the driver hands over to the page renderer. Values are those averages at
+     * medium pressure; an extra reduction here made strokes look thin while writing and thick once the pen lifted.
      */
     internal fun widthFactor(pen: PenType): Float = when (pen) {
-        PenType.BALLPOINT -> 0.88f
-        PenType.PENCIL -> 0.75f
+        PenType.BALLPOINT -> 0.925f
+        PenType.PENCIL -> 0.8f
         PenType.FOUNTAIN -> 0.8f
         else -> 1f
     }
